@@ -1,0 +1,26 @@
+{
+  "name": "คิวงาน — จัดระเบียบคิวงาน & บัทเจต",
+  "short_name": "คิวงาน",
+  "description": "แอปจัดระเบียบคิวงาน เวลา 24 ชั่วโมง บัทเจต สถานที่ พร้อมเตือนเวลาชนกัน",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F6FA",
+  "theme_color": "#4F46E5",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

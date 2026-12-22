@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>คิวงาน — แอปจัดระเบียบคิวงาน &amp; บัทเจต</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              200: '#C7D2FE',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Noto Sans Thai", Inter, system-ui, sans-serif;
+      background-color: #F4F6FA;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .calendar-cell {
+      min-height: 126px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .calendar-cell .day-add-btn {
+      opacity: 0.45;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .calendar-cell:hover .day-add-btn,
+    .calendar-cell .day-add-btn:focus {
+      opacity: 1;
+    }
+    @media (max-width: 640px) {
+      .calendar-cell {
+        min-height: 62px;
+      }
+    }
+    .calendar-cell:hover {
+      background-color: #F8FAFF;
+    }
+    .pill-missing {
+      border: 1px dashed #F59E0B;
+      background-color: #FFFBEB;
+      color: #B45309;
+      transition: all 0.15s ease;
+    }
+    .pill-missing:hover {
+      background-color: #FEF3C7;
+      border-color: #D97706;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .fade-in {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-in {
+      animation: toastIn 0.22s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Prevent horizontal scrolling across iPhone portrait & landscape */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    header {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    main {
+      padding-left: max(0.75rem, env(safe-area-inset-left));
+      padding-right: max(0.75rem, env(safe-area-inset-right));
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+
+    /* Compact iPhone Portrait */
+    @media (max-width: 639px) {
+      .calendar-cell {
+        min-height: 56px;
+        padding: 4px;
+      }
+    }
+
+    /* Compact iPhone Landscape (e.g. 844x390) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .calendar-cell {
+        min-height: 68px;
+      }
+    }
+
+    /* Dark Mode Theme Overrides */
+    html.dark body {
+      background-color: #0B1120;
+      color: #E2E8F0;
+    }
+    html.dark header {
+      background-color: rgba(15, 23, 42, 0.94);
+      border-color: #1E293B;
+    }
+    html.dark .bg-white,
+    html.dark .bg-white\/95 {
+      background-color: #111827 !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-50\/70,
+    html.dark .bg-slate-50\/60,
+    html.dark .bg-slate-50\/55,
+    html.dark .bg-slate-50\/50,
+    html.dark .bg-slate-50\/40 {
+      background-color: #0F172A !important;
+    }
+    html.dark .bg-slate-100 {
+      background-color: #1E293B !important;
+    }
+    html.dark .bg-slate-200,
+    html.dark .bg-slate-200\/80 {
+      background-color: #334155 !important;
+    }
+    html.dark .border-slate-100,
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/90,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-300 {
+      border-color: #1E293B !important;
+    }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #1E293B !important;
+    }
+    html.dark .text-slate-900,
+    html.dark .text-slate-800 {
+      color: #F1F5F9 !important;
+    }
+    html.dark .text-slate-700 {
+      color: #E2E8F0 !important;
+    }
+    html.dark .text-slate-600 {
+      color: #CBD5E1 !important;
+    }
+    html.dark .text-slate-500 {
+      color: #94A3B8 !important;
+    }
+    html.dark .text-slate-400 {
+      color: #64748B !important;
+    }
+    html.dark .calendar-cell:hover {
+      background-color: #172036 !important;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      background-color: #0F172A !important;
+      color: #F1F5F9 !important;
+      border-color: #334155 !important;
+    }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+      color: #64748B !important;
+    }
+    html.dark .pill-missing {
+      background-color: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #FCD34D;
+    }
+    html.dark .pill-missing:hover {
+      background-color: rgba(245, 158, 11, 0.24);
+    }
+    html.dark .bg-amber-50,
+    html.dark .bg-amber-50\/80,
+    html.dark .bg-amber-50\/70,
+    html.dark .bg-amber-50\/60 {
+      background-color: rgba(245, 158, 11, 0.12) !important;
+    }
+    html.dark .border-amber-200,
+    html.dark .border-amber-200\/80,
+    html.dark .border-amber-200\/70 {
+      border-color: rgba(245, 158, 11, 0.35) !important;
+    }
+    html.dark .text-amber-800,
+    html.dark .text-amber-600 {
+      color: #FCD34D !important;
+    }
+    html.dark .bg-emerald-50 {
+      background-color: rgba(16, 185, 129, 0.14) !important;
+    }
+    html.dark .border-emerald-200 {
+      border-color: rgba(16, 185, 129, 0.4) !important;
+    }
+    html.dark .text-emerald-700 {
+      color: #6EE7B7 !important;
+    }
+    html.dark .bg-sky-50 {
+      background-color: rgba(14, 165, 233, 0.14) !important;
+    }
+    html.dark .border-sky-200 {
+      border-color: rgba(14, 165, 233, 0.4) !important;
+    }
+    html.dark .text-sky-700,
+    html.dark .text-sky-800 {
+      color: #7DD3FC !important;
+    }
+    html.dark .bg-brand-50,
+    html.dark .bg-brand-50\/70 {
+      background-color: rgba(99, 102, 241, 0.18) !important;
+    }
+    html.dark .text-brand-700 {
+      color: #A5B4FC !important;
+    }
+    html.dark .bg-rose-50,
+    html.dark .bg-rose-50\/70,
+    html.dark .bg-rose-50\/85,
+    html.dark .bg-rose-50\/50 {
+      background-color: rgba(244, 63, 94, 0.18) !important;
+    }
+    html.dark .bg-rose-100 {
+      background-color: rgba(244, 63, 94, 0.28) !important;
+    }
+    html.dark .text-rose-900,
+    html.dark .text-rose-800,
+    html.dark .text-rose-700 {
+      color: #FDA4AF !important;
+    }
+    html.dark .modal-backdrop {
+      background-color: rgba(2, 6, 23, 0.72);
+    }
+    html.dark .hover\:bg-slate-100:hover,
+    html.dark .hover\:bg-slate-50:hover,
+    html.dark .hover\:bg-slate-50\/70:hover {
+      background-color: #1E293B !important;
+    }
+    html.dark .hover\:bg-brand-50\/35:hover {
+      background-color: rgba(99, 102, 241, 0.12) !important;
+    }
+    html.dark tr.bg-rose-50\/85:hover {
+      background-color: rgba(244, 63, 94, 0.28) !important;
+    }
+
+    /* Root font size scaling */
+    html.font-compact { font-size: 14px; }
+    html.font-normal  { font-size: 16px; }
+    html.font-large   { font-size: 18px; }
+  </style>
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="คิวงาน" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="w-full px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-tight text-slate-900 truncate">คิวงาน</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">จัดระเบียบตารางงาน เวลา บัทเจต &amp; สถานที่</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <button id="btnQuickFill" type="button" title="ดูงานที่ข้อมูลยังไม่ครบ" class="inline-flex items-center gap-1 px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+          <span class="hidden md:inline">เติมข้อมูลที่ขาด</span>
+          <span id="headerMissingCount" class="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-amber-500 text-white leading-none">0</span>
+        </button>
+
+        <button id="btnExport" type="button" title="ส่งออกข้อมูล CSV" class="hidden sm:inline-flex p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" aria-label="ส่งออกข้อมูล">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btnReset" type="button" title="คืนค่าตั้งต้นจากโน้ต" class="hidden sm:inline-flex p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" aria-label="คืนค่าตั้งต้น">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btnSettings" type="button" title="ตั้งค่า &amp; โหมดหน้าจอ" class="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-2 rounded-xl text-slate-600 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition" aria-label="ตั้งค่า">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span class="hidden lg:inline text-xs font-medium">ตั้งค่า</span>
+        </button>
+
+        <button id="btnAddJob" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition whitespace-nowrap">
+          <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+          <span class="hidden sm:inline">เพิ่มคิวงาน</span>
+          <span class="sm:hidden">เพิ่ม</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="w-full px-3 sm:px-5 border-t border-slate-100">
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5" aria-label="มุมมองหลัก">
+        <button data-tab="calendar" type="button" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition bg-brand-50 text-brand-700">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>ปฏิทิน</span>
+        </button>
+        <button data-tab="list" type="button" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+          <i data-lucide="list-todo" class="w-4 h-4"></i>
+          <span>รายการทั้งหมด</span>
+        </button>
+        <button data-tab="budget" type="button" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span>สรุปรายการ</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full px-3 sm:px-5 py-3 sm:py-4 space-y-3.5">
+    <!-- Top Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>คิวงานเดือนนี้</span>
+          <i data-lucide="briefcase" class="w-4 h-4 text-brand-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiTotalJobs" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-500">งาน</span>
+        </div>
+        <p id="kpiActiveDays" class="mt-0.5 text-[11px] text-slate-400">0 วันที่มีคิวงาน</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>จบแล้ว (วันที่ผ่านไป)</span>
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-sky-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiDoneJobs" class="text-2xl font-bold text-sky-700">0</span>
+          <span id="kpiDoneOf" class="text-xs text-slate-500">/ 0 งาน</span>
+        </div>
+        <div class="mt-1.5 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="kpiDoneBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>รายได้ที่รับแล้ว</span>
+          <i data-lucide="banknote" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span id="kpiEarnedBudget" class="text-2xl font-bold text-emerald-700">฿0</span>
+        </div>
+        <p id="kpiTotalBudgetSub" class="mt-0.5 text-[11px] text-slate-400">บัทเจตรวมเดือนนี้ ฿0</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>งานที่ข้อมูลยังไม่ครบ</span>
+          <i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiMissingInfo" class="text-2xl font-bold text-amber-600">0</span>
+          <span class="text-xs text-slate-500">งาน</span>
+        </div>
+        <p id="kpiCompleteSub" class="mt-0.5 text-[11px] text-slate-400">กรอกข้อมูลครบแล้ว 0%</p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CALENDAR -->
+    <section id="view-calendar" class="fade-in grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <!-- Calendar Card -->
+      <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btnPrevMonth" type="button" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition" aria-label="เดือนก่อนหน้า">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <h2 id="calendarMonthLabel" class="text-base sm:text-lg font-bold text-slate-900 min-w-[140px] text-center">ธันวาคม 2569</h2>
+            <button id="btnNextMonth" type="button" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition" aria-label="เดือนถัดไป">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button id="btnGoToday" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            วันนี้ (23 ธ.ค.)
+          </button>
+        </div>
+
+        <!-- Day headers -->
+        <div class="grid grid-cols-7 border-b border-slate-100 bg-slate-50/70 text-[11px] sm:text-xs font-semibold text-slate-500">
+          <div class="py-2 text-center text-rose-500">อา</div>
+          <div class="py-2 text-center">จ</div>
+          <div class="py-2 text-center">อ</div>
+          <div class="py-2 text-center">พ</div>
+          <div class="py-2 text-center">พฤ</div>
+          <div class="py-2 text-center">ศ</div>
+          <div class="py-2 text-center text-indigo-500">ส</div>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-100"></div>
+
+        <!-- Legend -->
+        <div id="calendarLegend" class="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600"></div>
+      </div>
+
+      <!-- Selected Day Detail Panel -->
+      <aside class="xl:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden xl:sticky xl:top-[128px]">
+        <div class="px-4 py-3.5 border-b border-slate-100 flex items-start justify-between gap-2 bg-slate-50/60">
+          <div>
+            <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">รายละเอียดประจำวัน</p>
+            <h3 id="selectedDayTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">วันพุธที่ 23 ธันวาคม 2569</h3>
+            <p id="selectedDayMeta" class="text-xs text-slate-500 mt-0.5">1 งาน</p>
+          </div>
+          <button id="btnAddOnSelectedDay" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 transition shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>เพิ่มงาน</span>
+          </button>
+        </div>
+
+        <div id="selectedDayJobs" class="p-3.5 space-y-3 max-h-[560px] overflow-y-auto"></div>
+      </aside>
+    </section>
+
+    <!-- VIEW 2: ALL JOBS LIST -->
+    <section id="view-list" class="hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" data-month-nav="-1" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition" aria-label="เดือนก่อนหน้า">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span class="month-nav-label text-sm sm:text-base font-bold text-slate-900 min-w-[130px] text-center">ธันวาคม 2569</span>
+          <button type="button" data-month-nav="1" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition" aria-label="เดือนถัดไป">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <button type="button" data-month-nav="today" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">เดือนปัจจุบัน</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="ค้นหาชื่องาน, สถานที่, พี่แก้ว, ชลบุรี..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+
+          <select id="filterJobType" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <option value="all">ทุกประเภทงาน</option>
+            <option value="regular">งานประจำ</option>
+            <option value="event">งานอีเว้นท์</option>
+            <option value="sub">งานแทน</option>
+            <option value="rehearsal">ซ้อม / เตรียมงาน</option>
+            <option value="personal">ส่วนตัว / เที่ยว-กินข้าว</option>
+            <option value="sales">ขายของ / อื่นๆ</option>
+          </select>
+
+          <select id="filterCategory" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <option value="all">ทุกหมวด/วง</option>
+            <option value="climax">ไคล์แมค</option>
+            <option value="gmm">คอนเสิร์ต GMM</option>
+            <option value="aek">งานเอก / ซ้อม</option>
+            <option value="yolee">ญลี / งานแทน</option>
+            <option value="personal">ส่วนตัว / ขายของ</option>
+            <option value="other">งานอื่นๆ</option>
+          </select>
+
+          <select id="filterStatus" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <option value="all">ทุกสถานะข้อมูล</option>
+            <option value="missing">ข้อมูลยังไม่ครบ</option>
+            <option value="missing-budget">ยังไม่ใส่บัทเจต</option>
+            <option value="missing-time">ยังไม่ใส่เวลา</option>
+            <option value="missing-location">ยังไม่ใส่สถานที่</option>
+            <option value="complete">ข้อมูลครบแล้ว</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
+          <span id="listResultSummary">แสดง 0 งาน</span>
+          <button id="btnClearFilters" type="button" class="text-brand-600 hover:text-brand-700 font-medium hidden">ล้างตัวกรอง</button>
+        </div>
+      </div>
+
+      <div id="jobsListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW 3: SUMMARY & QUICK FILL -->
+    <section id="view-budget" class="hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" data-month-nav="-1" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition" aria-label="เดือนก่อนหน้า">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span class="month-nav-label text-sm sm:text-base font-bold text-slate-900 min-w-[130px] text-center">ธันวาคม 2569</span>
+          <button type="button" data-month-nav="1" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition" aria-label="เดือนถัดไป">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <button type="button" data-month-nav="today" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">เดือนปัจจุบัน</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Quick Budget Fill Card -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-amber-50/60">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+                กรอกบัทเจตด่วน (งานที่ยังไม่ได้ใส่)
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">พิมพ์ตัวเลขเช่น 700 แล้วกดปุ่มบันทึก หรือกด Enter ได้เลย</p>
+            </div>
+            <span id="quickBudgetPendingBadge" class="px-2 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">0 งาน</span>
+          </div>
+
+          <div id="quickBudgetList" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Chart Card -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">สัดส่วนคิวงาน &amp; บัทเจตตามหมวด</h3>
+            <p class="text-xs text-slate-500">อัปเดตทันทีเมื่อกรอกบัทเจตหรือเพิ่มงานใหม่</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="categoryChart"></canvas>
+          </div>
+
+          <div id="categoryBreakdownTable" class="mt-4 border-t border-slate-100 pt-3 space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Job Modal -->
+  <div id="jobModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="jobModalTitle" class="text-base sm:text-lg font-bold text-slate-900">เพิ่มคิวงานใหม่</h3>
+        <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition" aria-label="ปิดหน้าต่าง">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="jobForm" class="p-5 space-y-4 overflow-y-auto">
+        <input id="fieldId" type="hidden" />
+
+        <div>
+          <label for="fieldTitle" class="block text-xs font-semibold text-slate-700 mb-1">ชื่องาน / รายละเอียด <span class="text-rose-500">*</span></label>
+          <input id="fieldTitle" type="text" required placeholder="เช่น ไคล์แมค / พี่แก้ว หรือ gmm คอนเสิร์ต" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="fieldDate" class="block text-xs font-semibold text-slate-700 mb-1">วันที่ <span class="text-rose-500">*</span></label>
+            <input id="fieldDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label for="fieldJobType" class="block text-xs font-semibold text-slate-700 mb-1">ประเภทงาน</label>
+            <select id="fieldJobType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+              <option value="regular">งานประจำ</option>
+              <option value="event">งานอีเว้นท์</option>
+              <option value="sub">งานแทน</option>
+              <option value="rehearsal">ซ้อม / เตรียมงาน</option>
+              <option value="personal">ส่วนตัว / เที่ยว-กินข้าว</option>
+              <option value="sales">ขายของ / อื่นๆ</option>
+            </select>
+          </div>
+          <div>
+            <label for="fieldCategory" class="block text-xs font-semibold text-slate-700 mb-1">หมวด/วง</label>
+            <select id="fieldCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+              <option value="climax">ไคล์แมค</option>
+              <option value="gmm">คอนเสิร์ต GMM</option>
+              <option value="aek">งานเอก / ซ้อม</option>
+              <option value="yolee">ญลี / งานแทน</option>
+              <option value="personal">ส่วนตัว / ขายของ</option>
+              <option value="other">งานอื่นๆ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fieldTimeStart" class="block text-xs font-semibold text-slate-700 mb-1">เวลาเริ่ม (24 ชม.)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="fieldTimeStart" aria-label="ชั่วโมงเริ่ม" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></select>
+              <span class="text-slate-400 font-bold">:</span>
+              <select id="fieldTimeStartMin" aria-label="นาทีเริ่ม" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></select>
+              <span class="text-xs text-slate-500">น.</span>
+            </div>
+          </div>
+          <div>
+            <label for="fieldTimeEnd" class="block text-xs font-semibold text-slate-700 mb-1">เวลาสิ้นสุด (24 ชม.)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="fieldTimeEnd" aria-label="ชั่วโมงสิ้นสุด" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></select>
+              <span class="text-slate-400 font-bold">:</span>
+              <select id="fieldTimeEndMin" aria-label="นาทีสิ้นสุด" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></select>
+              <span class="text-xs text-slate-500">น.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="modalConflictWarning" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800 leading-relaxed"></div>
+
+        <div>
+          <label for="fieldBudget" class="block text-xs font-semibold text-slate-700 mb-1">บัทเจต (บาท)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">฿</span>
+            <input id="fieldBudget" type="number" min="0" step="1" placeholder="เช่น 700" class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" data-quick-budget="500" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">500</button>
+            <button type="button" data-quick-budget="700" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">700</button>
+            <button type="button" data-quick-budget="1000" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">1,000</button>
+            <button type="button" data-quick-budget="1500" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">1,500</button>
+            <button type="button" data-quick-budget="2000" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">2,000</button>
+            <button type="button" data-quick-budget="3000" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">3,000</button>
+            <button type="button" data-quick-budget="5000" class="quick-budget-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition">5,000</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fieldLocation" class="block text-xs font-semibold text-slate-700 mb-1">สถานที่</label>
+            <input id="fieldLocation" type="text" placeholder="เช่น ปราจีนบุรี, JJ Mall, สุขุมวิท 11" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+          <div>
+            <label for="fieldMapUrl" class="block text-xs font-semibold text-slate-700 mb-1">ลิงก์ Google Maps (ถ้ามี)</label>
+            <input id="fieldMapUrl" type="url" placeholder="https://maps.google.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="fieldNote" class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ / คนแทน / รายละเอียดเพิ่มเติม</label>
+          <textarea id="fieldNote" rows="2" placeholder="เช่น พี่แพนแทนพี่แก้ว, เดินทางช่วงเช้า, ติดต่อหน้างาน..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <button id="btnDeleteJob" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>ลบงาน</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition">บันทึกข้อมูล</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirmTitle" class="text-base font-bold text-slate-900">ยืนยันการดำเนินการ</h4>
+          <p id="confirmMessage" class="text-sm text-slate-600 mt-1">คุณต้องการดำเนินการนี้ใช่หรือไม่?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 id="settingsModalTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-brand-600"></i>
+          <span>ตั้งค่า</span>
+        </h3>
+        <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition" aria-label="ปิดหน้าต่างตั้งค่า">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- Theme -->
+        <div>
+          <p class="text-xs font-semibold text-slate-600 mb-2">โหมดหน้าจอ</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnThemeLight" type="button" data-theme-option="light" class="theme-option-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-slate-200 hover:border-brand-400 transition">
+              <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+              <span class="text-xs sm:text-sm font-semibold">โหมดสว่าง</span>
+            </button>
+            <button id="btnThemeDark" type="button" data-theme-option="dark" class="theme-option-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-slate-200 hover:border-brand-400 transition">
+              <i data-lucide="moon" class="w-4 h-4 text-indigo-500"></i>
+              <span class="text-xs sm:text-sm font-semibold">โหมดมืด</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Font size -->
+        <div>
+          <p class="text-xs font-semibold text-slate-600 mb-2">ขนาดอักษร</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-font-option="compact" class="font-option-btn py-2 px-2 rounded-xl border-2 border-slate-200 hover:border-brand-400 text-xs font-semibold transition">กระชับ</button>
+            <button type="button" data-font-option="normal" class="font-option-btn py-2 px-2 rounded-xl border-2 border-slate-200 hover:border-brand-400 text-sm font-semibold transition">ปกติ</button>
+            <button type="button" data-font-option="large" class="font-option-btn py-2 px-2 rounded-xl border-2 border-slate-200 hover:border-brand-400 text-base font-semibold transition">ใหญ่</button>
+          </div>
+        </div>
+
+        <!-- Default tab & Day cutoff -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="settingDefaultTab" class="block text-xs font-semibold text-slate-600 mb-1.5">หน้าแรกที่เปิดขึ้นมา</label>
+            <select id="settingDefaultTab" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="calendar">ปฏิทิน</option>
+              <option value="list">รายการทั้งหมด</option>
+              <option value="budget">สรุปรายการ</option>
+            </select>
+          </div>
+          <div>
+            <label for="settingDayCutoff" class="block text-xs font-semibold text-slate-600 mb-1.5">เวลาตัดวันใหม่</label>
+            <select id="settingDayCutoff" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="0">00:00 น.</option>
+              <option value="4">04:00 น.</option>
+              <option value="5">05:00 น.</option>
+              <option value="6">06:00 น.</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Toggle show budget -->
+        <div class="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">แสดงตัวเลขบัทเจต</p>
+            <p class="text-[11px] text-slate-500">ปิดเพื่อซ่อนยอดเงินชั่วคราวตอนเปิดให้คนอื่นดู</p>
+          </div>
+          <button id="toggleShowBudget" type="button" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 bg-brand-600 focus:outline-none">
+            <span id="toggleShowBudgetKnob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 translate-x-5"></span>
+          </button>
+        </div>
+
+        <!-- Data backup / ICS / Reset -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <p class="text-xs font-semibold text-slate-600 mb-2">สำรอง &amp; ส่งออกข้อมูล</p>
+          <button id="btnSettingsExportICS" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/60 hover:bg-sky-50 text-sm font-medium text-sky-800 transition">
+            <span class="flex items-center gap-2"><i data-lucide="calendar-arrow-down" class="w-4 h-4"></i>ส่งออกไฟล์ปฏิทินมือถือ (.ics)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 opacity-70"></i>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnBackupJSON" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition">
+              <i data-lucide="save" class="w-4 h-4 text-slate-500"></i>สำรอง JSON
+            </button>
+            <button id="btnRestoreJSON" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition">
+              <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>นำเข้า JSON
+            </button>
+            <input id="inputRestoreJSON" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+          <button id="btnSettingsExport" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700 transition">
+            <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 text-slate-500"></i>ส่งออกไฟล์ CSV</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button id="btnSettingsReset" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 text-sm font-medium text-amber-800 transition">
+            <span class="flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>รีเซ็ตเป็นข้อมูลตั้งต้น</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 opacity-70"></i>
+          </button>
+          <button id="btnSettingsClearAll" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-sm font-semibold text-rose-700 transition">
+            <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i>ล้างข้อมูลทั้งหมด (เริ่มใหม่ว่างเปล่า)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 opacity-70"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'queuework_jobs_v2_dec2026';
+    const THEME_KEY = 'queuework_theme_v1';
+    const SETTINGS_KEY = 'queuework_settings_v1';
+    const CATEGORIES_KEY = 'queuework_categories_v1';
+    const TODAY_ISO = '2026-12-23';
+
+    const THAI_MONTHS = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+      'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+    const THAI_MONTHS_SHORT = [
+      'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+      'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+    ];
+    const THAI_DAYS_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+    const THAI_DAYS_SHORT = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+    const DEFAULT_CATEGORIES = {
+      climax:   { label: 'ไคล์แมค',        dot: 'bg-indigo-500', chip: 'bg-indigo-50 text-indigo-700 border-indigo-200', chart: '#6366F1' },
+      gmm:      { label: 'คอนเสิร์ต GMM',   dot: 'bg-rose-500',   chip: 'bg-rose-50 text-rose-700 border-rose-200',     chart: '#F43F5E' },
+      aek:      { label: 'งานเอก / ซ้อม',   dot: 'bg-teal-500',   chip: 'bg-teal-50 text-teal-700 border-teal-200',     chart: '#14B8A6' },
+      yolee:    { label: 'ญลี / งานแทน',    dot: 'bg-purple-500', chip: 'bg-purple-50 text-purple-700 border-purple-200', chart: '#A855F7' },
+      personal: { label: 'ส่วนตัว / ขายของ', dot: 'bg-sky-500',    chip: 'bg-sky-50 text-sky-700 border-sky-200',        chart: '#0EA5E9' },
+      other:    { label: 'งานอื่นๆ',        dot: 'bg-slate-500',  chip: 'bg-slate-100 text-slate-700 border-slate-200', chart: '#64748B' }
+    };
+
+    const EMPTY_CATEGORIES = {
+      other: { label: 'ทั่วไป', dot: 'bg-slate-500', chip: 'bg-slate-100 text-slate-700 border-slate-200', chart: '#64748B' }
+    };
+
+    function loadCategories() {
+      try {
+        const raw = localStorage.getItem(CATEGORIES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+      return { ...DEFAULT_CATEGORIES };
+    }
+
+    function saveCategories() {
+      try {
+        localStorage.setItem(CATEGORIES_KEY, JSON.stringify(CATEGORIES));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    let CATEGORIES = loadCategories();
+
+    function syncCategoryUI() {
+      // Calendar legend
+      const legend = document.getElementById('calendarLegend');
+      if (legend) {
+        const catItems = Object.entries(CATEGORIES)
+          .filter(([k]) => !(Object.keys(CATEGORIES).length === 1 && k === 'other'))
+          .slice(0, 6)
+          .map(([, c]) => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${c.dot}"></span>${escapeHtml(c.label)}</span>`)
+          .join('');
+        legend.innerHTML = `${catItems}
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>ข้อมูลยังไม่ครบ</span>
+          <span class="inline-flex items-center gap-1.5 text-rose-700 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>เวลาชนกัน</span>`;
+      }
+
+      // Filter dropdown
+      const filterEl = document.getElementById('filterCategory');
+      if (filterEl) {
+        const prev = filterEl.value;
+        filterEl.innerHTML = '<option value="all">ทุกหมวด/วง</option>' +
+          Object.entries(CATEGORIES).map(([k, c]) => `<option value="${escapeHtml(k)}">${escapeHtml(c.label)}</option>`).join('');
+        filterEl.value = (prev === 'all' || CATEGORIES[prev]) ? prev : 'all';
+        state.filterCategory = filterEl.value;
+      }
+
+      // Modal dropdown
+      const fieldEl = document.getElementById('fieldCategory');
+      if (fieldEl) {
+        const prev = fieldEl.value;
+        fieldEl.innerHTML = Object.entries(CATEGORIES)
+          .map(([k, c]) => `<option value="${escapeHtml(k)}">${escapeHtml(c.label)}</option>`).join('');
+        fieldEl.value = CATEGORIES[prev] ? prev : Object.keys(CATEGORIES)[0];
+      }
+    }
+
+    const JOB_TYPES = {
+      regular:   { label: 'งานประจำ',               badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+      event:     { label: 'งานอีเว้นท์',             badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' },
+      sub:       { label: 'งานแทน',                 badge: 'bg-orange-50 text-orange-700 border-orange-200' },
+      rehearsal: { label: 'ซ้อม / เตรียมงาน',       badge: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
+      personal:  { label: 'ส่วนตัว / เที่ยว-กินข้าว', badge: 'bg-lime-50 text-lime-700 border-lime-200' },
+      sales:     { label: 'ขายของ / อื่นๆ',         badge: 'bg-slate-100 text-slate-700 border-slate-200' }
+    };
+
+    function inferJobType(job) {
+      if (job.jobType && JOB_TYPES[job.jobType]) return job.jobType;
+      const t = `${job.title || ''} ${job.note || ''}`.toLowerCase();
+      if (t.includes('แทน')) return 'sub';
+      if (t.includes('ซ้อม') || t.includes('เดินทาง')) return 'rehearsal';
+      if (t.includes('แสงจันทร์') || t.includes('เพื่อน') || t.includes('เที่ยว') || t.includes('กินข้าว')) return 'personal';
+      if (t.includes('ขายของ')) return 'sales';
+      if (job.category === 'climax') return 'regular';
+      if (job.category === 'gmm' || t.includes('jj mall') || t.includes('คอนเสิร์ต') || t.includes('แซงกีล่า') || t.includes('ร้านใหม่')) return 'event';
+      if (job.category === 'personal') return 'personal';
+      return 'event';
+    }
+
+    function getGoogleMapsUrl(job) {
+      if (job.mapUrl && job.mapUrl.trim()) {
+        const u = job.mapUrl.trim();
+        if (u.startsWith('https://') || u.startsWith('http://')) return u;
+      }
+      if (job.location && job.location.trim()) {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.location.trim())}`;
+      }
+      return '';
+    }
+
+    function isJobDone(job) {
+      return job.date < TODAY_ISO;
+    }
+
+    function isJobToday(job) {
+      return job.date === TODAY_ISO;
+    }
+
+    const DEFAULT_SETTINGS = {
+      fontSize: 'normal',     // 'compact' | 'normal' | 'large'
+      defaultTab: 'calendar', // 'calendar' | 'list' | 'budget'
+      dayCutoffHour: 6,       // 0 | 4 | 5 | 6
+      showBudget: true
+    };
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            fontSize: ['compact', 'normal', 'large'].includes(parsed.fontSize) ? parsed.fontSize : 'normal',
+            defaultTab: ['calendar', 'list', 'budget'].includes(parsed.defaultTab) ? parsed.defaultTab : 'calendar',
+            dayCutoffHour: [0, 4, 5, 6].includes(Number(parsed.dayCutoffHour)) ? Number(parsed.dayCutoffHour) : 6,
+            showBudget: typeof parsed.showBudget === 'boolean' ? parsed.showBudget : true
+          };
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+      return { ...DEFAULT_SETTINGS };
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    let settings = loadSettings();
+
+    function timeToMinutes(t) {
+      if (!t || !t.includes(':')) return null;
+      const [h, m] = t.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function toServiceDayMinutes(t) {
+      const mins = timeToMinutes(t);
+      if (mins === null) return null;
+      const cutoffMins = (Number(settings.dayCutoffHour) || 0) * 60;
+      return mins < cutoffMins ? mins + 24 * 60 : mins;
+    }
+
+    function sortJobsByDateTime(a, b) {
+      const dateCmp = a.date.localeCompare(b.date);
+      if (dateCmp !== 0) return dateCmp;
+      const ma = toServiceDayMinutes(a.timeStart);
+      const mb = toServiceDayMinutes(b.timeStart);
+      const sa = ma === null ? 9999 : ma;
+      const sb = mb === null ? 9999 : mb;
+      if (sa !== sb) return sa - sb;
+      return (a.title || '').localeCompare(b.title || '', 'th');
+    }
+
+    function getJobRangeMinutes(job) {
+      const start = toServiceDayMinutes(job.timeStart);
+      if (start === null) return null;
+      let end = toServiceDayMinutes(job.timeEnd);
+      if (end === null) {
+        // Default 60-minute slot if only start time is specified
+        end = start + 60;
+      } else if (end <= start) {
+        // Overnight job spanning past the cutoff
+        end += 24 * 60;
+      }
+      return { start, end };
+    }
+
+    function jobsTimeOverlap(a, b) {
+      if (!a || !b || a.date !== b.date || a.id === b.id) return false;
+      const ra = getJobRangeMinutes(a);
+      const rb = getJobRangeMinutes(b);
+      if (!ra || !rb) return false;
+      return ra.start < rb.end && rb.start < ra.end;
+    }
+
+    function getConflictInfo(jobs = state.jobs) {
+      const conflictJobIds = new Set();
+      const conflictDates = new Set();
+      const conflictDetailsByDate = {};
+      const byDate = {};
+
+      for (const j of jobs) {
+        if (!byDate[j.date]) byDate[j.date] = [];
+        byDate[j.date].push(j);
+      }
+
+      for (const [date, list] of Object.entries(byDate)) {
+        if (list.length < 2) continue;
+        const pairs = [];
+        for (let i = 0; i < list.length; i++) {
+          for (let k = i + 1; k < list.length; k++) {
+            if (jobsTimeOverlap(list[i], list[k])) {
+              conflictJobIds.add(list[i].id);
+              conflictJobIds.add(list[k].id);
+              conflictDates.add(date);
+              pairs.push([list[i], list[k]]);
+            }
+          }
+        }
+        if (pairs.length > 0) {
+          conflictDetailsByDate[date] = pairs;
+        }
+      }
+
+      return { conflictJobIds, conflictDates, conflictDetailsByDate };
+    }
+
+    function updateModalConflictPreview() {
+      const box = document.getElementById('modalConflictWarning');
+      if (!box) return;
+      const id = document.getElementById('fieldId').value;
+      const date = document.getElementById('fieldDate').value;
+      const timeStart = getTimeSelectValue('fieldTimeStart', 'fieldTimeStartMin');
+      const timeEnd = getTimeSelectValue('fieldTimeEnd', 'fieldTimeEndMin');
+
+      if (!date || !timeStart) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const draft = { id: id || '__draft__', date, timeStart, timeEnd };
+      const conflicts = state.jobs.filter(j => j.id !== id && jobsTimeOverlap(draft, j));
+      if (conflicts.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const items = conflicts.map(j => {
+        const t = formatTimeRange(j) || j.timeStart;
+        return `<strong>"${escapeHtml(j.title)}"</strong> (${escapeHtml(t)})`;
+      }).join(', ');
+      box.innerHTML = `<strong>⚠ เตือนเวลาชนกัน!</strong> ในวันที่เลือกมีงานเวลาทับซ้อนกับ ${items}`;
+      box.classList.remove('hidden');
+    }
+
+    // Transcribed faithfully from the user's December 2026 (2569) Apple Notes screenshot.
+    // Known locations mentioned directly in the note are extracted; unknown times/budgets are intentionally left blank.
+    const DEFAULT_JOBS = [
+      { id: 'j-05-1', date: '2026-12-05', title: 'ไคล์แมค / พี่แก้ว', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: 'ข้อความต้นฉบับ: ส 5 ไคล์แมค/พี่แก้ว' },
+      { id: 'j-06-1', date: '2026-12-06', title: 'gmm คอนเสิร์ต', category: 'gmm', timeStart: '', timeEnd: '', budget: null, location: 'ปราจีนบุรี', note: '#ปราจีนบุรี' },
+      { id: 'j-07-1', date: '2026-12-07', title: 'ซ้อมงานเอก นานา เมนมา', category: 'aek', timeStart: '', timeEnd: '', budget: null, location: '', note: 'ข้อความต้นฉบับ: จ 7 ซ้อมงานเอก นานา เมนมา' },
+      { id: 'j-08-1', date: '2026-12-08', title: 'gmm คอนเสิร์ต', category: 'gmm', timeStart: '', timeEnd: '', budget: null, location: 'จันทบุรี', note: '#จันทบุรี' },
+      { id: 'j-09-1', date: '2026-12-09', title: 'ไคลแมค', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: 'ข้อความต้นฉบับ: พ 9 ไคลแมค' },
+      { id: 'j-11-1', date: '2026-12-11', title: 'jj mall งานเอก', category: 'aek', timeStart: '', timeEnd: '', budget: null, location: 'JJ Mall', note: 'งานที่ 1 ของวัน (คู่กับ gmm คอนเสิร์ต #กทม)' },
+      { id: 'j-11-2', date: '2026-12-11', title: 'gmm คอนเสิร์ต', category: 'gmm', timeStart: '', timeEnd: '', budget: null, location: 'กทม.', note: '#กทม (งานที่ 2 ของวัน)' },
+      { id: 'j-12-1', date: '2026-12-12', title: 'gmm ไผ่', category: 'gmm', timeStart: '', timeEnd: '', budget: null, location: 'ชลบุรี', note: '#ชลบุรี (มีเครื่องหมาย ** ในโน้ต)' },
+      { id: 'j-12-2', date: '2026-12-12', title: 'ไคลแมค', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: 'งานที่ 2 ของวัน (คู่กับ gmm ไผ่ #ชลบุรี)' },
+      { id: 'j-13-1', date: '2026-12-13', title: 'ต้นข้าวเดอะโซล', category: 'other', timeStart: '', timeEnd: '', budget: null, location: '', note: '' },
+      { id: 'j-14-1', date: '2026-12-14', title: 'ไปแสงจันทร์กับเพื่อน', category: 'personal', timeStart: '', timeEnd: '', budget: null, location: 'แสงจันทร์', note: 'นัดส่วนตัว' },
+      { id: 'j-15-1', date: '2026-12-15', title: 'basemant', category: 'other', timeStart: '', timeEnd: '', budget: null, location: '', note: 'ข้อความต้นฉบับ: อ 15 - basemant' },
+      { id: 'j-16-1', date: '2026-12-16', title: 'ขายของราชบุรี', category: 'personal', timeStart: '', timeEnd: '', budget: null, location: 'ราชบุรี', note: '' },
+      { id: 'j-17-1', date: '2026-12-17', title: 'ไคลแมค', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: '' },
+      { id: 'j-18-1', date: '2026-12-18', title: 'ไคลแมค', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: '' },
+      { id: 'j-19-1', date: '2026-12-19', title: 'พี่น้ำแทนไผ่ / ญลี', category: 'yolee', timeStart: '', timeEnd: '', budget: null, location: 'พัทยา', note: 'ข้อความต้นฉบับ: ส 19 พี่น้ำแทนไผ่/พัทยา ญลี' },
+      { id: 'j-20-1', date: '2026-12-20', title: 'เดินทางพิษณุโลก', category: 'other', timeStart: '', timeEnd: '', budget: null, location: 'พิษณุโลก', note: 'เดินทางล่วงหน้าสำหรับงานวันที่ 21' },
+      { id: 'j-20-2', date: '2026-12-20', title: 'ไคล์แมค / พี่แพนแทนพี่แก้ว', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: 'พี่แพนแทนพี่แก้ว' },
+      { id: 'j-21-1', date: '2026-12-21', title: 'งานพิษณุโลก พี่แอน', category: 'other', timeStart: '', timeEnd: '', budget: null, location: 'พิษณุโลก', note: 'พี่แอน' },
+      { id: 'j-21-2', date: '2026-12-21', title: 'ไคล์แมค พี่แก้ว', category: 'climax', timeStart: '', timeEnd: '', budget: null, location: '', note: '' },
+      { id: 'j-22-1', date: '2026-12-22', title: 'ไคล์แมค/พี่แก้ว', category: 'climax', jobType: 'regular', timeStart: '', timeEnd: '', budget: null, location: '', note: '' },
+      { id: 'j-23-1', date: '2026-12-23', title: 'เบสเม้น', category: 'other', jobType: 'event', timeStart: '', timeEnd: '', budget: null, location: 'เบสเม้น', note: '' },
+      { id: 'j-24-1', date: '2026-12-24', title: 'ไคล์แมค', category: 'climax', jobType: 'regular', timeStart: '', timeEnd: '', budget: null, location: '', note: 'พด เข้า' },
+      { id: 'j-25-1', date: '2026-12-25', title: 'ไคล์แมค', category: 'climax', jobType: 'regular', timeStart: '', timeEnd: '', budget: null, location: '', note: 'บัตรฟรี' },
+      { id: 'j-25-2', date: '2026-12-25', title: 'salt บาร์', category: 'other', jobType: 'event', timeStart: '', timeEnd: '', budget: null, location: 'salt บาร์', note: '' },
+      { id: 'j-26-1', date: '2026-12-26', title: 'gmm คอนเสิร์ต', category: 'gmm', jobType: 'event', timeStart: '', timeEnd: '', budget: 1500, location: 'เพชรบูรณ์', note: '#เพชรบูรณ์' },
+      { id: 'j-27-1', date: '2026-12-27', title: 'gmm คอนเสิร์ต', category: 'gmm', jobType: 'event', timeStart: '', timeEnd: '', budget: 1500, location: 'กาฬสินธุ์', note: '#กาฬสินธุ์' },
+      { id: 'j-28-1', date: '2026-12-28', title: 'gmm คอนเสิร์ต', category: 'gmm', jobType: 'event', timeStart: '', timeEnd: '', budget: 1500, location: 'ชลบุรี', note: '#ชลบุรี' },
+      { id: 'j-30-1', date: '2026-12-30', title: 'gmm คอนเสิร์ต', category: 'gmm', jobType: 'event', timeStart: '', timeEnd: '', budget: 1500, location: 'อยุธยา', note: '#อยุธยา' },
+      { id: 'j-31-1', date: '2026-12-31', title: 'แซงกีล่า', category: 'other', jobType: 'event', timeStart: '', timeEnd: '', budget: 5000, location: 'แซงกีล่า', note: 'งานวันสิ้นปี' }
+    ];
+
+    let state = {
+      jobs: loadJobs(),
+      activeTab: 'calendar',
+      currentYear: 2026,
+      currentMonth: 11, // 0-indexed: 11 = December
+      selectedDate: TODAY_ISO,
+      search: '',
+      filterJobType: 'all',
+      filterCategory: 'all',
+      filterStatus: 'all',
+      confirmAction: null
+    };
+
+    let categoryChartInstance = null;
+
+    function loadJobs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map(j => ({ ...j, jobType: inferJobType(j), mapUrl: j.mapUrl || '' }));
+          }
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+      return DEFAULT_JOBS.map(j => ({ ...j, jobType: inferJobType(j), mapUrl: '' }));
+    }
+
+    function saveJobs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.jobs));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatCurrency(val) {
+      if (val === null || val === undefined || val === '' || Number.isNaN(Number(val))) return '';
+      if (!settings.showBudget) return '••••';
+      return '฿' + Number(val).toLocaleString('th-TH');
+    }
+
+    function formatMoneyTotal(val) {
+      if (!settings.showBudget) return '••••';
+      return '฿' + Number(val || 0).toLocaleString('th-TH');
+    }
+
+    function formatThaiDateFull(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dayName = THAI_DAYS_FULL[dt.getDay()];
+      return `วัน${dayName}ที่ ${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
+    }
+
+    function formatThaiDateShort(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${THAI_DAYS_SHORT[dt.getDay()]} ${d} ${THAI_MONTHS_SHORT[m - 1]}`;
+    }
+
+    function getMissingFields(job) {
+      const missing = [];
+      if (!job.timeStart) missing.push('time');
+      if (job.budget === null || job.budget === undefined || job.budget === '' || Number.isNaN(Number(job.budget))) missing.push('budget');
+      if (!job.location || !job.location.trim()) missing.push('location');
+      return missing;
+    }
+
+    function formatTimeRange(job) {
+      if (!job.timeStart) return '';
+      return job.timeEnd ? `${job.timeStart}–${job.timeEnd} น.` : `${job.timeStart} น.`;
+    }
+
+    function populateTimeSelects() {
+      const hourIds = ['fieldTimeStart', 'fieldTimeEnd'];
+      const minIds = ['fieldTimeStartMin', 'fieldTimeEndMin'];
+      const hourOptions = ['<option value="">--</option>']
+        .concat(Array.from({ length: 24 }, (_, h) => {
+          const v = String(h).padStart(2, '0');
+          return `<option value="${v}">${v}</option>`;
+        })).join('');
+      const minOptions = ['<option value="">--</option>']
+        .concat(Array.from({ length: 12 }, (_, i) => {
+          const v = String(i * 5).padStart(2, '0');
+          return `<option value="${v}">${v}</option>`;
+        })).join('');
+      hourIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = hourOptions;
+      });
+      minIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = minOptions;
+      });
+    }
+
+    function setTimeSelectValue(hourId, minId, timeStr) {
+      const hEl = document.getElementById(hourId);
+      const mEl = document.getElementById(minId);
+      if (!hEl || !mEl) return;
+      if (!timeStr || !timeStr.includes(':')) {
+        hEl.value = '';
+        mEl.value = '';
+        return;
+      }
+      const [hh, mm] = timeStr.split(':');
+      hEl.value = hh || '';
+      if (mm && !Array.from(mEl.options).some(o => o.value === mm)) {
+        const opt = document.createElement('option');
+        opt.value = mm;
+        opt.textContent = mm;
+        mEl.appendChild(opt);
+      }
+      mEl.value = mm || '00';
+    }
+
+    function getTimeSelectValue(hourId, minId) {
+      const h = document.getElementById(hourId).value;
+      const m = document.getElementById(minId).value;
+      if (!h) return '';
+      return `${h}:${m || '00'}`;
+    }
+
+    function getMonthJobs(year, monthIdx) {
+      const prefix = `${year}-${String(monthIdx + 1).padStart(2, '0')}-`;
+      return state.jobs
+        .filter(j => j.date.startsWith(prefix))
+        .sort(sortJobsByDateTime);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-slate-900 text-white'
+        : type === 'warning'
+        ? 'bg-amber-600 text-white'
+        : 'bg-rose-600 text-white';
+      toast.className = `toast-in pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 ${colors}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2400);
+    }
+
+    function renderKPIs() {
+      const monthJobs = getMonthJobs(state.currentYear, state.currentMonth);
+      const total = monthJobs.length;
+      const activeDays = new Set(monthJobs.map(j => j.date)).size;
+
+      // Auto-count completed jobs based on dates before TODAY_ISO (2026-12-23)
+      const doneJobs = monthJobs.filter(j => isJobDone(j));
+      const doneCount = doneJobs.length;
+      const donePct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+      const earnedSum = doneJobs.reduce((acc, j) => {
+        const val = Number(j.budget);
+        return (!Number.isNaN(val) && j.budget !== null && j.budget !== '') ? acc + val : acc;
+      }, 0);
+
+      const budgetSum = monthJobs.reduce((acc, j) => {
+        const val = Number(j.budget);
+        return (!Number.isNaN(val) && j.budget !== null && j.budget !== '') ? acc + val : acc;
+      }, 0);
+
+      const missingJobs = monthJobs.filter(j => getMissingFields(j).length > 0).length;
+      const completeJobs = total - missingJobs;
+      const completePct = total > 0 ? Math.round((completeJobs / total) * 100) : 0;
+
+      document.getElementById('kpiTotalJobs').textContent = total.toLocaleString('th-TH');
+      document.getElementById('kpiActiveDays').textContent = `${activeDays} วันที่มีคิวงาน`;
+      document.getElementById('kpiDoneJobs').textContent = doneCount.toLocaleString('th-TH');
+      document.getElementById('kpiDoneOf').textContent = `/ ${total} งาน (${donePct}%)`;
+      document.getElementById('kpiDoneBar').style.width = `${donePct}%`;
+      document.getElementById('kpiEarnedBudget').textContent = formatMoneyTotal(earnedSum);
+      document.getElementById('kpiTotalBudgetSub').textContent = `บัทเจตรวมเดือนนี้ ${formatMoneyTotal(budgetSum)}`;
+      document.getElementById('kpiMissingInfo').textContent = missingJobs.toLocaleString('th-TH');
+      document.getElementById('kpiCompleteSub').textContent = `กรอกข้อมูลครบแล้ว ${completePct}%`;
+      document.getElementById('headerMissingCount').textContent = state.jobs.filter(j => getMissingFields(j).length > 0).length;
+    }
+
+    function renderCalendar() {
+      const y = state.currentYear;
+      const m = state.currentMonth;
+      document.getElementById('calendarMonthLabel').textContent = `${THAI_MONTHS[m]} ${y + 543}`;
+
+      const firstDay = new Date(y, m, 1).getDay(); // 0=Sun
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById('calendarGrid');
+
+      const monthJobs = getMonthJobs(y, m);
+      const conflictInfo = getConflictInfo(monthJobs);
+      const jobsByDate = {};
+      for (const j of monthJobs) {
+        if (!jobsByDate[j.date]) jobsByDate[j.date] = [];
+        jobsByDate[j.date].push(j);
+      }
+
+      let html = '';
+      // Empty cells before day 1
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="calendar-cell bg-slate-50/50 p-1.5 sm:p-2"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayJobs = jobsByDate[iso] || [];
+        const isSelected = iso === state.selectedDate;
+        const isToday = iso === TODAY_ISO;
+        const hasMissing = dayJobs.some(j => getMissingFields(j).length > 0);
+        const hasConflict = conflictInfo.conflictDates.has(iso);
+        const dayBudget = dayJobs.reduce((acc, j) => acc + (Number(j.budget) || 0), 0);
+
+        const isPastDay = iso < TODAY_ISO;
+        html += `
+          <div data-select-date="${iso}" role="button" tabindex="0" class="calendar-cell text-left p-1.5 sm:p-2 flex flex-col justify-start align-top relative cursor-pointer focus:outline-none ${isSelected ? 'bg-brand-50/70 ring-2 ring-inset ring-brand-500 z-10' : hasConflict ? 'bg-rose-50/70 ring-2 ring-inset ring-rose-400 z-10' : isPastDay ? 'bg-slate-50/40' : 'bg-white'}">
+            <div class="w-full flex items-center justify-between gap-1 mb-1">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold shrink-0 ${hasConflict ? 'bg-rose-600 text-white shadow-sm' : isToday ? 'bg-brand-600 text-white shadow-sm' : isSelected ? 'text-brand-700' : isPastDay ? 'text-slate-400' : 'text-slate-700'}">${d}</span>
+                ${hasConflict ? `<span class="hidden sm:inline-flex items-center text-[9px] font-bold px-1 py-0.5 rounded bg-rose-600 text-white leading-none truncate">⚠ ชน</span>` : (hasMissing ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="มีข้อมูลที่ยังกรอกไม่ครบ"></span>` : '')}
+              </div>
+              <button type="button" data-quick-add-date="${iso}" title="เพิ่มงานในวันที่ ${d}" class="day-add-btn w-5 h-5 rounded-md flex items-center justify-center text-slate-500 hover:bg-brand-100 hover:text-brand-700 text-xs font-bold leading-none">+</button>
+            </div>
+            <div class="w-full space-y-1 overflow-hidden">
+              ${dayJobs.slice(0, 3).map(j => {
+                const cat = CATEGORIES[j.category] || CATEGORIES.other;
+                const isConflictJob = conflictInfo.conflictJobIds.has(j.id);
+                const timeShort = j.timeStart ? (j.timeEnd ? `${j.timeStart}–${j.timeEnd}` : j.timeStart) : '';
+                const locShort = j.location && j.location.trim() ? j.location.trim() : '';
+                const noteShort = j.note && j.note.trim() ? j.note.trim() : '';
+                const chipClass = isConflictJob ? 'bg-rose-100 text-rose-900 border-rose-500 ring-1 ring-rose-300' : cat.chip;
+                return `<div class="hidden sm:block text-[10px] leading-tight px-1.5 py-1 rounded-md border ${chipClass} ${isPastDay && !isConflictJob ? 'opacity-80' : ''}">
+                  <div class="font-bold truncate">${isConflictJob ? '⚠ ' : ''}${escapeHtml(j.title)}</div>
+                  ${timeShort ? `<div class="text-[9px] font-medium opacity-90 truncate mt-0.5">🕒 ${escapeHtml(timeShort)} น.</div>` : ''}
+                  ${locShort ? `<div class="text-[9px] opacity-85 truncate mt-0.5">📍 ${escapeHtml(locShort)}</div>` : ''}
+                  ${noteShort ? `<div class="text-[9px] opacity-75 truncate mt-0.5 italic">📝 ${escapeHtml(noteShort)}</div>` : ''}
+                </div>`;
+              }).join('')}
+              ${dayJobs.length > 0 ? `
+                <div class="flex sm:hidden items-center gap-0.5 flex-wrap mt-0.5">
+                  ${dayJobs.slice(0, 4).map(j => {
+                    const cat = CATEGORIES[j.category] || CATEGORIES.other;
+                    return `<span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>`;
+                  }).join('')}
+                  ${dayJobs.length > 4 ? `<span class="text-[9px] text-slate-500">+</span>` : ''}
+                </div>
+              ` : ''}
+              ${dayJobs.length > 3 ? `<div class="hidden sm:block text-[10px] text-slate-500 font-medium pl-1">+อีก ${dayJobs.length - 3} งาน</div>` : ''}
+            </div>
+            ${dayBudget > 0 && settings.showBudget ? `<div class="hidden sm:block mt-auto pt-1 text-[10px] font-semibold text-emerald-700 truncate">฿${dayBudget.toLocaleString('th-TH')}</div>` : ''}
+          </div>
+        `;
+      }
+
+      // Trailing empty cells to complete the grid row
+      const totalCells = firstDay + daysInMonth;
+      const remainder = totalCells % 7;
+      if (remainder !== 0) {
+        for (let i = 0; i < 7 - remainder; i++) {
+          html += `<div class="calendar-cell bg-slate-50/50 p-1.5 sm:p-2"></div>`;
+        }
+      }
+
+      grid.innerHTML = html;
+      renderSelectedDayPanel();
+    }
+
+    function buildJobCard(job, showDate = false, isConflict = false) {
+      const cat = CATEGORIES[job.category] || CATEGORIES.other;
+      const jtKey = inferJobType(job);
+      const jt = JOB_TYPES[jtKey] || JOB_TYPES.event;
+      const missing = getMissingFields(job);
+      const timeText = formatTimeRange(job);
+      const budgetText = formatCurrency(job.budget);
+      const mapsUrl = getGoogleMapsUrl(job);
+      const done = isJobDone(job);
+      const today = isJobToday(job);
+
+      return `
+        <article class="rounded-xl border ${isConflict ? 'border-2 border-rose-500 bg-rose-50/50 ring-1 ring-rose-200' : done ? 'border-slate-200 bg-slate-50/40' : missing.length > 0 ? 'border-amber-200 bg-white' : 'border-slate-200 bg-white'} p-3.5 shadow-sm hover:border-brand-300 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                ${showDate ? `<span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(formatThaiDateShort(job.date))}</span>` : ''}
+                ${isConflict ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-rose-600 px-2 py-0.5 rounded-full">⚠ เวลาชนกัน</span>` : ''}
+                ${done ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-200/80 px-2 py-0.5 rounded-full">✓ จบแล้ว</span>` : ''}
+                ${today ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 bg-brand-100 px-2 py-0.5 rounded-full">วันนี้</span>` : ''}
+                <span class="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full border ${jt.badge}">${escapeHtml(jt.label)}</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full shrink-0 ${cat.dot}"></span>
+                <span>${escapeHtml(job.title)}</span>
+              </h4>
+            </div>
+
+            <button type="button" data-edit-id="${job.id}" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-brand-600 transition shrink-0" aria-label="แก้ไขงาน">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Info pills or clickable missing pills -->
+          <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+            ${timeText
+              ? `<button type="button" data-edit-id="${job.id}" data-focus="fieldTimeStart" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium hover:bg-slate-200 transition">
+                   <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>${escapeHtml(timeText)}
+                 </button>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldTimeStart" class="pill-missing inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium">
+                   <i data-lucide="clock" class="w-3.5 h-3.5"></i>+ เพิ่มเวลา
+                 </button>`
+            }
+
+            ${budgetText
+              ? `<button type="button" data-edit-id="${job.id}" data-focus="fieldBudget" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200 hover:bg-emerald-100 transition">
+                   <i data-lucide="banknote" class="w-3.5 h-3.5"></i>${escapeHtml(budgetText)}
+                 </button>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldBudget" class="pill-missing inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium">
+                   <i data-lucide="banknote" class="w-3.5 h-3.5"></i>+ เพิ่มบัทเจต
+                 </button>`
+            }
+
+            ${job.location && job.location.trim()
+              ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" title="คลิกเพื่อเปิดใน Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 font-medium hover:bg-sky-100 hover:underline transition">
+                   <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i><span>${escapeHtml(job.location)}</span>
+                 </a>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldLocation" class="pill-missing inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium">
+                   <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>+ เพิ่มสถานที่
+                 </button>`
+            }
+          </div>
+
+          <!-- Clear Note Box -->
+          ${job.note && job.note.trim()
+            ? `<button type="button" data-edit-id="${job.id}" data-focus="fieldNote" class="mt-2.5 w-full text-left text-xs text-slate-700 leading-relaxed bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2 hover:bg-amber-50 transition">
+                 <span class="font-semibold text-amber-800 mr-1">หมายเหตุ:</span>${escapeHtml(job.note)}
+               </button>`
+            : `<div class="mt-2">
+                 <button type="button" data-edit-id="${job.id}" data-focus="fieldNote" class="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-600 transition">
+                   <i data-lucide="sticky-note" class="w-3 h-3"></i>+ เพิ่มหมายเหตุ
+                 </button>
+               </div>`
+          }
+        </article>
+      `;
+    }
+
+    function renderSelectedDayPanel() {
+      document.getElementById('selectedDayTitle').textContent = formatThaiDateFull(state.selectedDate);
+      const jobs = state.jobs
+        .filter(j => j.date === state.selectedDate)
+        .sort(sortJobsByDateTime);
+
+      const dayBudget = jobs.reduce((acc, j) => acc + (Number(j.budget) || 0), 0);
+      document.getElementById('selectedDayMeta').textContent = jobs.length > 0
+        ? `${jobs.length} งาน${dayBudget > 0 ? ' • รวม ' + formatMoneyTotal(dayBudget) : ''}`
+        : 'วันว่าง — ยังไม่มีคิวงาน';
+
+      const container = document.getElementById('selectedDayJobs');
+      if (jobs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">ยังไม่มีคิวงานในวันนี้</p>
+            <p class="text-xs text-slate-500 mt-1">กดปุ่ม “เพิ่มงาน” ด้านบนเพื่อลงบันทึกได้เลย</p>
+          </div>
+        `;
+      } else {
+        const conflictInfo = getConflictInfo(jobs);
+        const pairs = conflictInfo.conflictDetailsByDate[state.selectedDate] || [];
+        const alertHtml = pairs.length > 0
+          ? `<div class="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs text-rose-800 space-y-1">
+               <div class="font-bold flex items-center gap-1.5 text-rose-700">⚠ พบงานเวลาชนกันในวันนี้ (${pairs.length} คู่)</div>
+               ${pairs.map(([a, b]) => `<div class="text-[11px] leading-snug">• <strong>${escapeHtml(a.title)}</strong> (${escapeHtml(formatTimeRange(a) || a.timeStart)}) ชนกับ <strong>${escapeHtml(b.title)}</strong> (${escapeHtml(formatTimeRange(b) || b.timeStart)})</div>`).join('')}
+             </div>`
+          : '';
+        container.innerHTML = alertHtml + jobs.map(j => buildJobCard(j, false, conflictInfo.conflictJobIds.has(j.id))).join('');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getFilteredJobs() {
+      const q = state.search.trim().toLowerCase();
+      return getMonthJobs(state.currentYear, state.currentMonth)
+        .filter(j => {
+          if (state.filterJobType !== 'all' && inferJobType(j) !== state.filterJobType) return false;
+          if (state.filterCategory !== 'all' && j.category !== state.filterCategory) return false;
+          const missing = getMissingFields(j);
+          if (state.filterStatus === 'missing' && missing.length === 0) return false;
+          if (state.filterStatus === 'missing-budget' && !missing.includes('budget')) return false;
+          if (state.filterStatus === 'missing-time' && !missing.includes('time')) return false;
+          if (state.filterStatus === 'missing-location' && !missing.includes('location')) return false;
+          if (state.filterStatus === 'complete' && missing.length > 0) return false;
+          if (q) {
+            const jtLabel = (JOB_TYPES[inferJobType(j)] || JOB_TYPES.event).label;
+            const hay = `${j.title} ${j.location} ${j.note} ${j.date} ${jtLabel}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort(sortJobsByDateTime);
+    }
+
+    function buildCompactListRow(job, isFirstOfDay, isLastOfDay, dayCount, isConflict = false) {
+      const cat = CATEGORIES[job.category] || CATEGORIES.other;
+      const jt = JOB_TYPES[inferJobType(job)] || JOB_TYPES.event;
+      const timeText = job.timeStart ? (job.timeEnd ? `${job.timeStart}–${job.timeEnd}` : `${job.timeStart}`) : '';
+      const budgetText = formatCurrency(job.budget);
+      const mapsUrl = getGoogleMapsUrl(job);
+      const done = isJobDone(job);
+      const today = isJobToday(job);
+      const dateBorder = isConflict
+        ? 'border-l-4 border-l-rose-500'
+        : (isFirstOfDay && dayCount > 1 ? 'border-l-2 border-l-brand-400' : (!isFirstOfDay && dayCount > 1 ? 'border-l-2 border-l-brand-200' : 'border-l-2 border-l-transparent'));
+
+      return `
+        <tr class="${isConflict ? 'bg-rose-50/85 hover:bg-rose-100/80' : done ? 'bg-slate-50/55 text-slate-600 hover:bg-brand-50/35' : 'bg-white hover:bg-brand-50/35'} transition ${isLastOfDay ? 'border-b border-slate-200' : 'border-b border-slate-100'} ${dateBorder}">
+          <!-- วันที่ -->
+          <td class="py-1.5 pl-2.5 pr-1.5 align-middle truncate">
+            ${isFirstOfDay ? `
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold ${today ? 'text-brand-700' : done ? 'text-slate-500' : 'text-slate-900'}">${escapeHtml(formatThaiDateShort(job.date))}</span>
+                ${today ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-600 text-white leading-none">วันนี้</span>` : ''}
+                ${done ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 leading-none">จบ</span>` : ''}
+              </div>
+            ` : `<span class="text-[10px] text-slate-300 pl-2">↳</span>`}
+          </td>
+
+          <!-- เวลา (24 ชม.) -->
+          <td class="py-1.5 px-1.5 align-middle whitespace-nowrap">
+            ${timeText
+              ? `<div class="inline-flex items-center gap-1">
+                   <button type="button" data-edit-id="${job.id}" data-focus="fieldTimeStart" class="text-xs font-semibold px-2 py-0.5 rounded transition ${isConflict ? 'bg-rose-600 text-white hover:bg-rose-700' : 'text-slate-800 hover:text-brand-700 bg-slate-100 hover:bg-brand-50'}">${isConflict ? '⚠ ' : ''}${escapeHtml(timeText)}</button>
+                 </div>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldTimeStart" class="pill-missing text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap">+ เวลา</button>`
+            }
+          </td>
+
+          <!-- ชื่องาน + ประเภท -->
+          <td class="py-1.5 px-1.5 align-middle min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="w-2 h-2 rounded-full shrink-0 ${cat.dot}"></span>
+              <button type="button" data-edit-id="${job.id}" class="text-left text-xs sm:text-[13px] font-bold text-slate-900 hover:text-brand-700 leading-snug transition">${escapeHtml(job.title)}</button>
+              <span class="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.2 rounded-full border leading-tight ${jt.badge}">${escapeHtml(jt.label)}</span>
+            </div>
+          </td>
+
+          <!-- สถานที่ (คลิกเปิด Google Maps ได้เลย) -->
+          <td class="py-1.5 px-1.5 align-middle min-w-0">
+            ${job.location && job.location.trim()
+              ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" title="คลิกเพื่อเปิดใน Google Maps" class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-sky-200 bg-sky-50 text-[11px] font-medium text-sky-800 hover:bg-sky-100 hover:underline max-w-full transition">
+                   <i data-lucide="map-pin" class="w-3 h-3 shrink-0 text-sky-600"></i>
+                   <span class="truncate max-w-[130px]">${escapeHtml(job.location)}</span>
+                 </a>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldLocation" class="pill-missing text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap">+ สถานที่</button>`
+            }
+          </td>
+
+          <!-- บัทเจต -->
+          <td class="py-1.5 px-1.5 align-middle whitespace-nowrap text-right">
+            ${budgetText
+              ? `<button type="button" data-edit-id="${job.id}" data-focus="fieldBudget" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-2 py-0.5 rounded transition">${escapeHtml(budgetText)}</button>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldBudget" class="pill-missing text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap">+ บัทเจต</button>`
+            }
+          </td>
+
+          <!-- หมายเหตุ (แสดงชัดเจน เต็มพื้นที่ที่เหลือ) -->
+          <td class="py-1.5 px-1.5 align-middle min-w-0">
+            ${job.note && job.note.trim()
+              ? `<button type="button" data-edit-id="${job.id}" data-focus="fieldNote" class="w-full text-left text-[11px] text-slate-700 bg-amber-50/80 border border-amber-200/70 rounded px-2 py-0.5 hover:bg-amber-100/70 transition truncate block" title="${escapeHtml(job.note)}">${escapeHtml(job.note)}</button>`
+              : `<button type="button" data-edit-id="${job.id}" data-focus="fieldNote" class="text-[10px] text-slate-300 hover:text-slate-600 transition">+ หมายเหตุ</button>`
+            }
+          </td>
+
+          <!-- จัดการ -->
+          <td class="py-1.5 pl-1 pr-2 align-middle whitespace-nowrap text-right">
+            <div class="inline-flex items-center gap-0.5">
+              <button type="button" data-quick-add-date="${job.date}" title="เพิ่มงานอีกในวันนี้" class="w-6 h-6 rounded hover:bg-brand-100 text-slate-400 hover:text-brand-700 inline-flex items-center justify-center text-xs font-bold transition">+</button>
+              <button type="button" data-edit-id="${job.id}" title="แก้ไขงาน" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-400 hover:text-brand-600 inline-flex items-center justify-center transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderListView() {
+      const filtered = getFilteredJobs();
+      const totalBudget = filtered.reduce((acc, j) => acc + (Number(j.budget) || 0), 0);
+      document.getElementById('listResultSummary').textContent =
+        `แสดง ${filtered.length} งาน${totalBudget > 0 ? ' • บัทเจตรวม ' + formatMoneyTotal(totalBudget) : ''}`;
+
+      const hasFilter = state.search || state.filterJobType !== 'all' || state.filterCategory !== 'all' || state.filterStatus !== 'all';
+      document.getElementById('btnClearFilters').classList.toggle('hidden', !hasFilter);
+
+      const container = document.getElementById('jobsListContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p class="text-sm font-semibold text-slate-700">ไม่พบคิวงานที่ตรงกับเงื่อนไข</p>
+            <p class="text-xs text-slate-500 mt-1">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรองดูนะครับ</p>
+          </div>
+        `;
+      } else {
+        // Count jobs per date & detect time conflicts across all jobs
+        const conflictInfo = getConflictInfo(state.jobs);
+        const dateCounts = {};
+        for (const j of filtered) dateCounts[j.date] = (dateCounts[j.date] || 0) + 1;
+
+        const rowsHtml = filtered.map((j, idx) => {
+          const prevDate = idx > 0 ? filtered[idx - 1].date : null;
+          const nextDate = idx < filtered.length - 1 ? filtered[idx + 1].date : null;
+          return buildCompactListRow(j, j.date !== prevDate, j.date !== nextDate, dateCounts[j.date], conflictInfo.conflictJobIds.has(j.id));
+        }).join('');
+
+        // Desktop: Full-width compact single-row table (shows 12–18+ days on one screen!)
+        // Mobile: Compact single-column stacked cards
+        container.innerHTML = `
+          <div class="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <tr>
+                  <th class="py-2 pl-2.5 pr-1.5 w-[13%] whitespace-nowrap">วันที่</th>
+                  <th class="py-2 px-1.5 w-[12%] whitespace-nowrap">เวลา</th>
+                  <th class="py-2 px-1.5 w-[25%] whitespace-nowrap">ชื่องาน / ประเภท</th>
+                  <th class="py-2 px-1.5 w-[16%] whitespace-nowrap">สถานที่</th>
+                  <th class="py-2 px-1.5 w-[10%] whitespace-nowrap text-right">บัทเจต</th>
+                  <th class="py-2 px-1.5 w-[17%] whitespace-nowrap">หมายเหตุ</th>
+                  <th class="py-2 pl-1 pr-2 w-[7%] text-right whitespace-nowrap">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="md:hidden flex flex-col space-y-2">
+            ${filtered.map(j => buildJobCard(j, true, conflictInfo.conflictJobIds.has(j.id))).join('')}
+          </div>
+        `;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBudgetView() {
+      const monthJobs = getMonthJobs(state.currentYear, state.currentMonth);
+      const missingBudgetJobs = monthJobs
+        .filter(j => getMissingFields(j).includes('budget'))
+        .sort(sortJobsByDateTime);
+
+      document.getElementById('quickBudgetPendingBadge').textContent = `${missingBudgetJobs.length} งาน`;
+
+      const quickList = document.getElementById('quickBudgetList');
+      if (missingBudgetJobs.length === 0) {
+        quickList.innerHTML = `
+          <div class="p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2.5">
+              <i data-lucide="party-popper" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-800">กรอกบัทเจตครบทุกงานแล้ว!</p>
+            <p class="text-xs text-slate-500 mt-1">สามารถแก้ไขย้อนหลังได้จากหน้าปฏิทินหรือรายการทั้งหมด</p>
+          </div>
+        `;
+      } else {
+        quickList.innerHTML = missingBudgetJobs.map(j => {
+          const cat = CATEGORIES[j.category] || CATEGORIES.other;
+          return `
+            <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-700">${escapeHtml(formatThaiDateShort(j.date))}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${cat.chip}">${escapeHtml(cat.label)}</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-900 truncate mt-0.5">${escapeHtml(j.title)}</p>
+                ${j.location ? `<p class="text-[11px] text-slate-500 truncate">${escapeHtml(j.location)}</p>` : ''}
+              </div>
+              <form data-quick-save-id="${j.id}" class="flex items-center gap-1.5 shrink-0">
+                <div class="relative w-28">
+                  <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">฿</span>
+                  <input type="number" min="0" step="1" placeholder="เช่น 700" class="w-full pl-6 pr-2 py-1.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+                </div>
+                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">บันทึก</button>
+              </form>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Category aggregation
+      const stats = {};
+      for (const key of Object.keys(CATEGORIES)) {
+        stats[key] = { count: 0, budget: 0 };
+      }
+      for (const j of monthJobs) {
+        const k = stats[j.category] ? j.category : 'other';
+        stats[k].count += 1;
+        if (j.budget !== null && j.budget !== undefined && j.budget !== '' && !Number.isNaN(Number(j.budget))) {
+          stats[k].budget += Number(j.budget);
+        }
+      }
+
+      const labels = Object.keys(CATEGORIES).map(k => CATEGORIES[k].label);
+      const countData = Object.keys(CATEGORIES).map(k => stats[k].count);
+      const bgColors = Object.keys(CATEGORIES).map(k => CATEGORIES[k].chart);
+
+      const breakdownEl = document.getElementById('categoryBreakdownTable');
+      breakdownEl.innerHTML = Object.keys(CATEGORIES).map(k => {
+        const c = CATEGORIES[k];
+        const s = stats[k];
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${c.dot}"></span>
+              <span class="text-slate-700 font-medium truncate">${escapeHtml(c.label)}</span>
+              <span class="text-slate-400">(${s.count})</span>
+            </div>
+            <span class="font-semibold ${s.budget > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+              ${s.budget > 0 ? formatMoneyTotal(s.budget) : 'ยังไม่กรอก'}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const canvas = document.getElementById('categoryChart');
+      if (categoryChartInstance) {
+        categoryChartInstance.destroy();
+      }
+      if (window.Chart) {
+        categoryChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'จำนวนคิวงาน',
+              data: countData,
+              backgroundColor: bgColors,
+              borderRadius: 6,
+              maxBarThickness: 28
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ` ${ctx.raw} งาน`
+                }
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { stepSize: 1, precision: 0, color: document.documentElement.classList.contains('dark') ? '#94A3B8' : '#64748B', font: { size: 11 } },
+                grid: { color: document.documentElement.classList.contains('dark') ? '#1E293B' : '#F1F5F9' }
+              },
+              y: {
+                ticks: { color: document.documentElement.classList.contains('dark') ? '#E2E8F0' : '#334155', font: { size: 11 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateMonthLabels() {
+      const text = `${THAI_MONTHS[state.currentMonth]} ${state.currentYear + 543}`;
+      document.querySelectorAll('.month-nav-label').forEach(el => {
+        el.textContent = text;
+      });
+    }
+
+    function renderAll() {
+      syncCategoryUI();
+      updateMonthLabels();
+      renderKPIs();
+      if (state.activeTab === 'calendar') renderCalendar();
+      if (state.activeTab === 'list') renderListView();
+      if (state.activeTab === 'budget') renderBudgetView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-brand-50', isActive);
+        btn.classList.toggle('text-brand-700', isActive);
+        btn.classList.toggle('text-slate-600', !isActive);
+        btn.classList.toggle('hover:bg-slate-100', !isActive);
+      });
+      document.getElementById('view-calendar').classList.toggle('hidden', tab !== 'calendar');
+      document.getElementById('view-list').classList.toggle('hidden', tab !== 'list');
+      document.getElementById('view-budget').classList.toggle('hidden', tab !== 'budget');
+      renderAll();
+    }
+
+    function openJobModal(job = null, defaultDate = null, focusFieldId = null) {
+      const modal = document.getElementById('jobModal');
+      const isEdit = Boolean(job);
+      document.getElementById('jobModalTitle').textContent = isEdit ? 'แก้ไขรายละเอียดคิวงาน' : 'เพิ่มคิวงานใหม่';
+      document.getElementById('fieldId').value = isEdit ? job.id : '';
+      document.getElementById('fieldTitle').value = isEdit ? job.title : '';
+      document.getElementById('fieldDate').value = isEdit ? job.date : (defaultDate || state.selectedDate || TODAY_ISO);
+      document.getElementById('fieldJobType').value = isEdit ? inferJobType(job) : 'event';
+      document.getElementById('fieldCategory').value = isEdit ? job.category : 'other';
+      setTimeSelectValue('fieldTimeStart', 'fieldTimeStartMin', isEdit ? (job.timeStart || '') : '');
+      setTimeSelectValue('fieldTimeEnd', 'fieldTimeEndMin', isEdit ? (job.timeEnd || '') : '');
+      document.getElementById('fieldBudget').value = isEdit && job.budget !== null && job.budget !== undefined ? job.budget : '';
+      document.getElementById('fieldLocation').value = isEdit ? (job.location || '') : '';
+      document.getElementById('fieldMapUrl').value = isEdit ? (job.mapUrl || '') : '';
+      document.getElementById('fieldNote').value = isEdit ? (job.note || '') : '';
+      document.getElementById('btnDeleteJob').classList.toggle('hidden', !isEdit);
+
+      updateModalConflictPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      setTimeout(() => {
+        const target = document.getElementById(focusFieldId || 'fieldTitle');
+        if (target) {
+          target.focus();
+          if (target.select) target.select();
+        }
+      }, 60);
+    }
+
+    function closeJobModal() {
+      const modal = document.getElementById('jobModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      state.confirmAction = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      state.confirmAction = null;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportCSV() {
+      const headers = ['วันที่', 'สถานะ', 'ชื่องาน', 'ประเภทงาน', 'หมวด/วง', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'บัทเจต(บาท)', 'สถานที่', 'Google Maps', 'หมายเหตุ'];
+      const sorted = [...state.jobs].sort(sortJobsByDateTime);
+      const rows = sorted.map(j => [
+        j.date,
+        isJobDone(j) ? 'จบแล้ว' : isJobToday(j) ? 'วันนี้' : 'กำลังจะมาถึง',
+        j.title,
+        (JOB_TYPES[inferJobType(j)] || JOB_TYPES.event).label,
+        (CATEGORIES[j.category] || CATEGORIES.other).label,
+        j.timeStart || '',
+        j.timeEnd || '',
+        j.budget !== null && j.budget !== undefined ? j.budget : '',
+        j.location || '',
+        getGoogleMapsUrl(j),
+        j.note || ''
+      ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `คิวงาน_${state.currentYear + 543}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว');
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btnAddJob').addEventListener('click', () => openJobModal(null, state.selectedDate));
+    document.getElementById('btnAddOnSelectedDay').addEventListener('click', () => openJobModal(null, state.selectedDate));
+    document.getElementById('btnCloseModal').addEventListener('click', closeJobModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeJobModal);
+
+    document.getElementById('btnQuickFill').addEventListener('click', () => {
+      state.filterStatus = 'missing';
+      document.getElementById('filterStatus').value = 'missing';
+      switchTab('list');
+    });
+
+    document.getElementById('btnExport').addEventListener('click', exportCSV);
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      openConfirmModal(
+        'คืนค่าตั้งต้นจากโน้ต?',
+        'ข้อมูลที่แก้ไขเพิ่มเติมทั้งหมดจะถูกแทนที่ด้วยคิวงานตั้งต้นเดือนธันวาคม 2569 จากรูปสกรีนช็อต',
+        () => {
+          CATEGORIES = { ...DEFAULT_CATEGORIES };
+          saveCategories();
+          state.jobs = DEFAULT_JOBS.map(j => ({ ...j, jobType: inferJobType(j), mapUrl: '' }));
+          state.currentYear = 2026;
+          state.currentMonth = 11;
+          state.selectedDate = TODAY_ISO;
+          state.search = '';
+          state.filterJobType = 'all';
+          state.filterCategory = 'all';
+          state.filterStatus = 'all';
+          document.getElementById('searchInput').value = '';
+          document.getElementById('filterJobType').value = 'all';
+          document.getElementById('filterCategory').value = 'all';
+          document.getElementById('filterStatus').value = 'all';
+          saveJobs();
+          renderAll();
+          showToast('คืนค่าตั้งต้นเรียบร้อยแล้ว');
+        }
+      );
+    });
+
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      state.currentMonth -= 1;
+      if (state.currentMonth < 0) {
+        state.currentMonth = 11;
+        state.currentYear -= 1;
+      }
+      renderAll();
+    });
+
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      state.currentMonth += 1;
+      if (state.currentMonth > 11) {
+        state.currentMonth = 0;
+        state.currentYear += 1;
+      }
+      renderAll();
+    });
+
+    document.getElementById('btnGoToday').addEventListener('click', () => {
+      state.currentYear = 2026;
+      state.currentMonth = 11;
+      state.selectedDate = TODAY_ISO;
+      renderAll();
+    });
+
+    // Delegate clicks on calendar grid and job cards
+    document.body.addEventListener('click', e => {
+      const monthNavBtn = e.target.closest('[data-month-nav]');
+      if (monthNavBtn) {
+        const val = monthNavBtn.dataset.monthNav;
+        if (val === 'today') {
+          state.currentYear = 2026;
+          state.currentMonth = 11;
+          state.selectedDate = TODAY_ISO;
+        } else {
+          const delta = Number(val);
+          state.currentMonth += delta;
+          if (state.currentMonth < 0) {
+            state.currentMonth = 11;
+            state.currentYear -= 1;
+          } else if (state.currentMonth > 11) {
+            state.currentMonth = 0;
+            state.currentYear += 1;
+          }
+        }
+        renderAll();
+        return;
+      }
+
+      const quickAddBtn = e.target.closest('[data-quick-add-date]');
+      if (quickAddBtn) {
+        e.stopPropagation();
+        const d = quickAddBtn.dataset.quickAddDate;
+        state.selectedDate = d;
+        openJobModal(null, d, 'fieldTitle');
+        return;
+      }
+
+      const dateBtn = e.target.closest('[data-select-date]');
+      if (dateBtn) {
+        state.selectedDate = dateBtn.dataset.selectDate;
+        renderCalendar();
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        const job = state.jobs.find(j => j.id === editBtn.dataset.editId);
+        if (job) {
+          openJobModal(job, null, editBtn.dataset.focus || null);
+        }
+        return;
+      }
+
+      const qbBtn = e.target.closest('[data-quick-budget]');
+      if (qbBtn) {
+        document.getElementById('fieldBudget').value = qbBtn.dataset.quickBudget;
+        return;
+      }
+    });
+
+    // Delegate quick budget inline form submits
+    document.getElementById('quickBudgetList').addEventListener('submit', e => {
+      const form = e.target.closest('[data-quick-save-id]');
+      if (!form) return;
+      e.preventDefault();
+      const input = form.querySelector('input');
+      const val = input.value.trim();
+      if (val === '' || Number.isNaN(Number(val)) || Number(val) < 0) {
+        input.focus();
+        showToast('กรุณากรอกตัวเลขบัทเจตให้ถูกต้อง', 'warning');
+        return;
+      }
+      const id = form.dataset.quickSaveId;
+      const job = state.jobs.find(j => j.id === id);
+      if (job) {
+        job.budget = Number(val);
+        saveJobs();
+        renderAll();
+        showToast(`บันทึกบัทเจต ฿${Number(val).toLocaleString('th-TH')} ให้ "${job.title}" แล้ว`);
+      }
+    });
+
+    // Job form submit
+    document.getElementById('jobForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('fieldId').value;
+      const title = document.getElementById('fieldTitle').value.trim();
+      const date = document.getElementById('fieldDate').value;
+      const jobType = document.getElementById('fieldJobType').value;
+      const category = document.getElementById('fieldCategory').value;
+      const timeStart = getTimeSelectValue('fieldTimeStart', 'fieldTimeStartMin');
+      const timeEnd = getTimeSelectValue('fieldTimeEnd', 'fieldTimeEndMin');
+      const budgetRaw = document.getElementById('fieldBudget').value.trim();
+      const budget = budgetRaw === '' ? null : Number(budgetRaw);
+      const location = document.getElementById('fieldLocation').value.trim();
+      const mapUrl = document.getElementById('fieldMapUrl').value.trim();
+      const note = document.getElementById('fieldNote').value.trim();
+
+      if (!title || !date) {
+        showToast('กรุณากรอกชื่องานและวันที่', 'warning');
+        return;
+      }
+
+      if (id) {
+        const idx = state.jobs.findIndex(j => j.id === id);
+        if (idx !== -1) {
+          state.jobs[idx] = { ...state.jobs[idx], title, date, jobType, category, timeStart, timeEnd, budget, location, mapUrl, note };
+          showToast('อัปเดตข้อมูลคิวงานเรียบร้อย');
+        }
+      } else {
+        const newJob = {
+          id: 'j-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title, date, jobType, category, timeStart, timeEnd, budget, location, mapUrl, note
+        };
+        state.jobs.push(newJob);
+        showToast('เพิ่มคิวงานใหม่เรียบร้อย');
+      }
+
+      const [yy, mm] = date.split('-').map(Number);
+      state.currentYear = yy;
+      state.currentMonth = mm - 1;
+      state.selectedDate = date;
+
+      const conflictsNow = getConflictInfo(state.jobs);
+      const hasConflictOnDate = conflictsNow.conflictDates.has(date);
+      saveJobs();
+      closeJobModal();
+      renderAll();
+      if (hasConflictOnDate) {
+        showToast('⚠ เตือน: พบงานเวลาชนกันในวันที่เลือก!', 'warning');
+      }
+    });
+
+    document.getElementById('btnDeleteJob').addEventListener('click', () => {
+      const id = document.getElementById('fieldId').value;
+      const job = state.jobs.find(j => j.id === id);
+      if (!job) return;
+      openConfirmModal(
+        'ลบคิวงานนี้?',
+        `คุณต้องการลบ "${job.title}" วันที่ ${formatThaiDateShort(job.date)} ใช่หรือไม่?`,
+        () => {
+          state.jobs = state.jobs.filter(j => j.id !== id);
+          saveJobs();
+          closeJobModal();
+          renderAll();
+          showToast('ลบคิวงานเรียบร้อยแล้ว');
+        }
+      );
+    });
+
+    // Confirm modal actions
+    document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      const fn = state.confirmAction;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    // Close modals when clicking backdrop or pressing Escape
+    document.getElementById('jobModal').addEventListener('click', e => {
+      if (e.target.id === 'jobModal') closeJobModal();
+    });
+    document.getElementById('confirmModal').addEventListener('click', e => {
+      if (e.target.id === 'confirmModal') closeConfirmModal();
+    });
+    function loadTheme() {
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === 'dark' || saved === 'light') return saved;
+      } catch (e) {
+        // ignore storage errors
+      }
+      return 'light';
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch (e) {
+        // ignore storage errors
+      }
+      document.querySelectorAll('.theme-option-btn').forEach(btn => {
+        const active = btn.dataset.themeOption === theme;
+        btn.classList.toggle('border-brand-600', active);
+        btn.classList.toggle('bg-brand-50', active);
+        btn.classList.toggle('text-brand-700', active);
+        btn.classList.toggle('border-slate-200', !active);
+      });
+      if (state.activeTab === 'budget') renderBudgetView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
+    document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+    document.getElementById('settingsModal').addEventListener('click', e => {
+      if (e.target.id === 'settingsModal') closeSettingsModal();
+    });
+    document.getElementById('btnThemeLight').addEventListener('click', () => {
+      applyTheme('light');
+      showToast('เปลี่ยนเป็นโหมดสว่างแล้ว');
+    });
+    document.getElementById('btnThemeDark').addEventListener('click', () => {
+      applyTheme('dark');
+      showToast('เปลี่ยนเป็นโหมดมืดแล้ว');
+    });
+    document.getElementById('btnSettingsExport').addEventListener('click', () => {
+      closeSettingsModal();
+      exportCSV();
+    });
+    function applySettingsUI() {
+      // Root font size
+      document.documentElement.classList.remove('font-compact', 'font-normal', 'font-large');
+      document.documentElement.classList.add('font-' + settings.fontSize);
+
+      document.querySelectorAll('.font-option-btn').forEach(btn => {
+        const active = btn.dataset.fontOption === settings.fontSize;
+        btn.classList.toggle('border-brand-600', active);
+        btn.classList.toggle('bg-brand-50', active);
+        btn.classList.toggle('text-brand-700', active);
+        btn.classList.toggle('border-slate-200', !active);
+      });
+
+      document.getElementById('settingDefaultTab').value = settings.defaultTab;
+      document.getElementById('settingDayCutoff').value = String(settings.dayCutoffHour);
+
+      const tBtn = document.getElementById('toggleShowBudget');
+      const knob = document.getElementById('toggleShowBudgetKnob');
+      if (tBtn && knob) {
+        tBtn.setAttribute('aria-checked', settings.showBudget ? 'true' : 'false');
+        tBtn.classList.toggle('bg-brand-600', settings.showBudget);
+        tBtn.classList.toggle('bg-slate-300', !settings.showBudget);
+        knob.classList.toggle('translate-x-5', settings.showBudget);
+        knob.classList.toggle('translate-x-0', !settings.showBudget);
+      }
+    }
+
+    function exportJSONBackup() {
+      const payload = {
+        app: 'queuework',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings,
+        theme: loadTheme(),
+        categories: CATEGORIES,
+        jobs: state.jobs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `คิวงาน_backup_${TODAY_ISO}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('สำรองข้อมูลไฟล์ JSON เรียบร้อยแล้ว');
+    }
+
+    function handleImportJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          const incomingJobs = Array.isArray(data) ? data : data.jobs;
+          if (!Array.isArray(incomingJobs)) {
+            showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'warning');
+            return;
+          }
+          state.jobs = incomingJobs
+            .filter(j => j && j.title && j.date)
+            .map((j, idx) => ({
+              id: j.id || ('imp-' + Date.now() + '-' + idx),
+              date: String(j.date),
+              title: String(j.title),
+              category: CATEGORIES[j.category] ? j.category : 'other',
+              jobType: inferJobType(j),
+              timeStart: j.timeStart || '',
+              timeEnd: j.timeEnd || '',
+              budget: (j.budget === null || j.budget === undefined || j.budget === '') ? null : Number(j.budget),
+              location: j.location || '',
+              mapUrl: j.mapUrl || '',
+              note: j.note || ''
+            }));
+          if (data.categories && typeof data.categories === 'object' && Object.keys(data.categories).length > 0) {
+            CATEGORIES = data.categories;
+            saveCategories();
+          } else {
+            CATEGORIES = { ...DEFAULT_CATEGORIES };
+            saveCategories();
+          }
+          saveJobs();
+          if (data.settings && typeof data.settings === 'object') {
+            settings = { ...DEFAULT_SETTINGS, ...data.settings };
+            saveSettings();
+            applySettingsUI();
+          }
+          if (data.theme === 'dark' || data.theme === 'light') {
+            applyTheme(data.theme);
+          }
+          renderAll();
+          closeSettingsModal();
+          showToast(`นำเข้าข้อมูลสำเร็จ ${state.jobs.length} งาน`);
+        } catch (err) {
+          showToast('อ่านไฟล์ JSON ไม่สำเร็จ', 'warning');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function addDaysISO(iso, deltaDays) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function icsEscape(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\n/g, '\\n')
+        .replace(/,/g, '\\,')
+        .replace(/;/g, '\\;');
+    }
+
+    function toICSCompactDate(iso) {
+      return iso.replace(/-/g, '');
+    }
+
+    function toICSLocalDateTime(iso, hhmm) {
+      const [hh, mm] = hhmm.split(':');
+      return `${toICSCompactDate(iso)}T${hh.padStart(2, '0')}${mm.padStart(2, '0')}00`;
+    }
+
+    function exportICS() {
+      const sorted = [...state.jobs].sort(sortJobsByDateTime);
+      const cutoffMins = (Number(settings.dayCutoffHour) || 0) * 60;
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//QueueWork//TH',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:คิวงาน',
+        'X-WR-TIMEZONE:Asia/Bangkok'
+      ];
+
+      for (const j of sorted) {
+        const jtLabel = (JOB_TYPES[inferJobType(j)] || JOB_TYPES.event).label;
+        const descParts = [`ประเภท: ${jtLabel}`];
+        if (j.note && j.note.trim()) descParts.push(`หมายเหตุ: ${j.note.trim()}`);
+        if (settings.showBudget && j.budget !== null && j.budget !== undefined && j.budget !== '') {
+          descParts.push(`บัทเจต: ${Number(j.budget).toLocaleString('th-TH')} บาท`);
+        }
+        const mapsUrl = getGoogleMapsUrl(j);
+        if (mapsUrl) descParts.push(`แผนที่: ${mapsUrl}`);
+
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:${j.id}@queuework.local`);
+        lines.push(`SUMMARY:${icsEscape(j.title)}`);
+
+        if (j.timeStart) {
+          const startMins = timeToMinutes(j.timeStart);
+          const startDate = (startMins !== null && startMins < cutoffMins) ? addDaysISO(j.date, 1) : j.date;
+          let endDate = startDate;
+          let endTime = j.timeEnd;
+
+          if (!endTime) {
+            const endTotal = (startMins || 0) + 60;
+            const eh = Math.floor(endTotal / 60) % 24;
+            const em = endTotal % 60;
+            if (endTotal >= 24 * 60) endDate = addDaysISO(startDate, 1);
+            endTime = `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+          } else {
+            const endMins = timeToMinutes(endTime);
+            if (endMins !== null && startMins !== null && endMins <= startMins) {
+              endDate = addDaysISO(startDate, 1);
+            }
+          }
+          lines.push(`DTSTART;TZID=Asia/Bangkok:${toICSLocalDateTime(startDate, j.timeStart)}`);
+          lines.push(`DTEND;TZID=Asia/Bangkok:${toICSLocalDateTime(endDate, endTime)}`);
+        } else {
+          lines.push(`DTSTART;VALUE=DATE:${toICSCompactDate(j.date)}`);
+          lines.push(`DTEND;VALUE=DATE:${toICSCompactDate(addDaysISO(j.date, 1))}`);
+        }
+
+        if (j.location && j.location.trim()) lines.push(`LOCATION:${icsEscape(j.location.trim())}`);
+        if (descParts.length > 0) lines.push(`DESCRIPTION:${icsEscape(descParts.join('\n'))}`);
+        lines.push('END:VEVENT');
+      }
+
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `คิวงาน_${state.currentYear + 543}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ปฏิทินมือถือ (.ics) เรียบร้อยแล้ว');
+    }
+
+    document.querySelectorAll('.font-option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.fontSize = btn.dataset.fontOption;
+        saveSettings();
+        applySettingsUI();
+        showToast(`ปรับขนาดอักษรเป็น "${btn.textContent.trim()}" แล้ว`);
+      });
+    });
+
+    document.getElementById('settingDefaultTab').addEventListener('change', e => {
+      settings.defaultTab = e.target.value;
+      saveSettings();
+      showToast('บันทึกหน้าแรกที่เปิดขึ้นมาแล้ว');
+    });
+
+    document.getElementById('settingDayCutoff').addEventListener('change', e => {
+      settings.dayCutoffHour = Number(e.target.value);
+      saveSettings();
+      renderAll();
+      showToast(`เปลี่ยนเวลาตัดวันใหม่เป็น ${String(settings.dayCutoffHour).padStart(2, '0')}:00 น.`);
+    });
+
+    document.getElementById('toggleShowBudget').addEventListener('click', () => {
+      settings.showBudget = !settings.showBudget;
+      saveSettings();
+      applySettingsUI();
+      renderAll();
+      showToast(settings.showBudget ? 'แสดงตัวเลขบัทเจตแล้ว' : 'ซ่อนตัวเลขบัทเจตแล้ว');
+    });
+
+    document.getElementById('btnSettingsExportICS').addEventListener('click', () => {
+      closeSettingsModal();
+      exportICS();
+    });
+    document.getElementById('btnBackupJSON').addEventListener('click', exportJSONBackup);
+    document.getElementById('btnRestoreJSON').addEventListener('click', () => {
+      document.getElementById('inputRestoreJSON').click();
+    });
+    document.getElementById('inputRestoreJSON').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handleImportJSON(f);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnSettingsReset').addEventListener('click', () => {
+      closeSettingsModal();
+      document.getElementById('btnReset').click();
+    });
+
+    document.getElementById('btnSettingsClearAll').addEventListener('click', () => {
+      closeSettingsModal();
+      openConfirmModal(
+        'ล้างข้อมูลทั้งหมด?',
+        'คิวงานทั้งหมดและหมวดหมู่เดิมจะถูกล้างออกจนว่างเปล่า (แนะนำให้สำรอง JSON ไว้ก่อน หากต้องการกู้คืนภายหลัง)',
+        () => {
+          state.jobs = [];
+          CATEGORIES = { ...EMPTY_CATEGORIES };
+          saveJobs();
+          saveCategories();
+          state.search = '';
+          state.filterJobType = 'all';
+          state.filterCategory = 'all';
+          state.filterStatus = 'all';
+          document.getElementById('searchInput').value = '';
+          document.getElementById('filterJobType').value = 'all';
+          document.getElementById('filterStatus').value = 'all';
+          renderAll();
+          showToast('ล้างข้อมูลและหมวดหมู่ทั้งหมดแล้ว');
+        }
+      );
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeJobModal();
+        closeConfirmModal();
+        closeSettingsModal();
+      }
+    });
+
+    // List filters
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderListView();
+    });
+    document.getElementById('filterJobType').addEventListener('change', e => {
+      state.filterJobType = e.target.value;
+      renderListView();
+    });
+    document.getElementById('filterCategory').addEventListener('change', e => {
+      state.filterCategory = e.target.value;
+      renderListView();
+    });
+    document.getElementById('filterStatus').addEventListener('change', e => {
+      state.filterStatus = e.target.value;
+      renderListView();
+    });
+    document.getElementById('btnClearFilters').addEventListener('click', () => {
+      state.search = '';
+      state.filterJobType = 'all';
+      state.filterCategory = 'all';
+      state.filterStatus = 'all';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterJobType').value = 'all';
+      document.getElementById('filterCategory').value = 'all';
+      document.getElementById('filterStatus').value = 'all';
+      renderListView();
+    });
+
+    // Live conflict check inside modal when date or time changes
+    ['fieldDate', 'fieldTimeStart', 'fieldTimeStartMin', 'fieldTimeEnd', 'fieldTimeEndMin'].forEach(fid => {
+      const el = document.getElementById(fid);
+      if (el) el.addEventListener('change', updateModalConflictPreview);
+    });
+
+    // Initial render
+    applyTheme(loadTheme());
+    applySettingsUI();
+    populateTimeSelects();
+    switchTab(settings.defaultTab || 'calendar');
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
