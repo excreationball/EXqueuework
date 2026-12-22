@@ -307,8 +307,8 @@
           <i data-lucide="download" class="w-4 h-4"></i>
         </button>
 
-        <button id="btnReset" type="button" title="คืนค่าตั้งต้นจากโน้ต" class="hidden sm:inline-flex p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" aria-label="คืนค่าตั้งต้น">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <button id="btnReset" type="button" title="บันทึกข้อมูลทั้งหมด" class="hidden sm:inline-flex p-2 rounded-xl text-emerald-600 hover:bg-emerald-50 transition" aria-label="บันทึกข้อมูล">
+          <i data-lucide="save" class="w-4 h-4"></i>
         </button>
 
         <button id="btnSettings" type="button" title="ตั้งค่า &amp; โหมดหน้าจอ" class="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-2 rounded-xl text-slate-600 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition" aria-label="ตั้งค่า">
@@ -789,9 +789,9 @@
             <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 text-slate-500"></i>ส่งออกไฟล์ CSV</span>
             <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
           </button>
-          <button id="btnSettingsReset" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 text-sm font-medium text-amber-800 transition">
-            <span class="flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>รีเซ็ตเป็นข้อมูลตั้งต้น</span>
-            <i data-lucide="chevron-right" class="w-4 h-4 opacity-70"></i>
+          <button id="btnSettingsReset" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-sm font-semibold text-emerald-700 transition">
+            <span class="flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i>บันทึกข้อมูลทั้งหมด</span>
+            <i data-lucide="check" class="w-4 h-4"></i>
           </button>
           <button id="btnSettingsClearAll" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-sm font-semibold text-rose-700 transition">
             <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i>ล้างข้อมูลทั้งหมด (เริ่มใหม่ว่างเปล่า)</span>
@@ -1665,8 +1665,44 @@
             </table>
           </div>
 
-          <div class="md:hidden flex flex-col space-y-2">
-            ${filtered.map(j => buildJobCard(j, true, conflictInfo.conflictJobIds.has(j.id))).join('')}
+          <div class="md:hidden bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden divide-y divide-slate-100">
+            ${filtered.map((j, idx) => {
+              const prevDate = idx > 0 ? filtered[idx - 1].date : null;
+              const isFirstOfDay = j.date !== prevDate;
+              const cat = CATEGORIES[j.category] || CATEGORIES.other;
+              const isConflict = conflictInfo.conflictJobIds.has(j.id);
+              const done = isJobDone(j);
+              const today = isJobToday(j);
+              const [,, dayNum] = j.date.split('-').map(Number);
+              const dow = THAI_DAYS_SHORT[new Date(Number(j.date.slice(0,4)), Number(j.date.slice(5,7)) - 1, dayNum).getDay()];
+              const timeShort = j.timeStart ? j.timeStart : '';
+              const locShort = j.location && j.location.trim() ? j.location.trim() : '';
+              const mapsUrl = getGoogleMapsUrl(j);
+              const budgetText = formatCurrency(j.budget);
+              const rowBg = isConflict ? 'bg-rose-50/90 border-l-4 border-l-rose-500' : (done ? 'bg-slate-50/60' : 'bg-white');
+              return `
+                <div data-edit-id="${j.id}" class="flex items-center gap-1.5 px-2.5 py-2 min-w-0 cursor-pointer active:bg-slate-100 transition ${rowBg}">
+                  <!-- วันที่ (กระชับ) -->
+                  <div class="w-10 shrink-0 leading-none">
+                    ${isFirstOfDay
+                      ? `<span class="text-[11px] font-bold ${today ? 'text-brand-700' : done ? 'text-slate-400' : 'text-slate-900'}">${dow} ${dayNum}</span>`
+                      : `<span class="text-[10px] text-slate-300 pl-2">↳</span>`
+                    }
+                  </div>
+                  <!-- จุดสี + ชื่องาน -->
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isConflict ? 'bg-rose-500' : cat.dot}"></span>
+                  <div class="flex-1 min-w-0 flex items-center gap-1">
+                    <span class="text-[12px] font-semibold truncate ${done ? 'text-slate-500' : 'text-slate-900'}">${isConflict ? '⚠ ' : ''}${escapeHtml(j.title)}</span>
+                  </div>
+                  <!-- เวลา (24 ชม.) -->
+                  ${timeShort ? `<span class="text-[10px] font-semibold px-1 py-0.5 rounded shrink-0 tabular-nums ${isConflict ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(timeShort)}</span>` : ''}
+                  <!-- สถานที่ (กดเปิด Maps ได้เลย) -->
+                  ${locShort ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="${escapeHtml(locShort)}" class="text-[10px] font-medium px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-700 shrink-0 max-w-[74px] truncate">${escapeHtml(locShort)}</a>` : ''}
+                  <!-- บัทเจต -->
+                  ${budgetText ? `<span class="text-[10px] font-bold text-emerald-700 shrink-0 tabular-nums text-right min-w-[38px]">${escapeHtml(budgetText)}</span>` : ''}
+                </div>
+              `;
+            }).join('')}
           </div>
         `;
       }
@@ -1930,31 +1966,19 @@
 
     document.getElementById('btnExport').addEventListener('click', exportCSV);
 
-    document.getElementById('btnReset').addEventListener('click', () => {
-      openConfirmModal(
-        'คืนค่าตั้งต้นจากโน้ต?',
-        'ข้อมูลที่แก้ไขเพิ่มเติมทั้งหมดจะถูกแทนที่ด้วยคิวงานตั้งต้นเดือนธันวาคม 2569 จากรูปสกรีนช็อต',
-        () => {
-          CATEGORIES = { ...DEFAULT_CATEGORIES };
-          saveCategories();
-          state.jobs = DEFAULT_JOBS.map(j => ({ ...j, jobType: inferJobType(j), mapUrl: '' }));
-          state.currentYear = 2026;
-          state.currentMonth = 11;
-          state.selectedDate = TODAY_ISO;
-          state.search = '';
-          state.filterJobType = 'all';
-          state.filterCategory = 'all';
-          state.filterStatus = 'all';
-          document.getElementById('searchInput').value = '';
-          document.getElementById('filterJobType').value = 'all';
-          document.getElementById('filterCategory').value = 'all';
-          document.getElementById('filterStatus').value = 'all';
-          saveJobs();
-          renderAll();
-          showToast('คืนค่าตั้งต้นเรียบร้อยแล้ว');
-        }
-      );
-    });
+    function saveAllNow() {
+      saveJobs();
+      saveCategories();
+      saveSettings();
+      try {
+        localStorage.setItem(THEME_KEY, loadTheme());
+      } catch (e) {
+        // ignore storage errors
+      }
+      showToast(`บันทึกข้อมูลทั้งหมดเรียบร้อยแล้ว (${state.jobs.length} งาน)`);
+    }
+
+    document.getElementById('btnReset').addEventListener('click', saveAllNow);
 
     document.getElementById('btnPrevMonth').addEventListener('click', () => {
       state.currentMonth -= 1;
