@@ -413,7 +413,7 @@
           </div>
 
           <button id="btnGoToday" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-            วันนี้ (23 ธ.ค.)
+            วันนี้
           </button>
         </div>
 
@@ -810,7 +810,27 @@
     const THEME_KEY = 'queuework_theme_v1';
     const SETTINGS_KEY = 'queuework_settings_v1';
     const CATEGORIES_KEY = 'queuework_categories_v1';
-    const TODAY_ISO = '2026-12-23';
+    function getTodayISO() {
+      const now = new Date();
+      let cutoff = 0;
+      try {
+        const raw = localStorage.getItem('queuework_settings_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.dayCutoffHour === 'number') cutoff = parsed.dayCutoffHour;
+        }
+      } catch (e) {}
+      if (now.getHours() < cutoff) {
+        now.setDate(now.getDate() - 1);
+      }
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTodayParts() {
+      const iso = getTodayISO();
+      const [y, m, d] = iso.split('-').map(Number);
+      return { iso, year: y, monthIdx: m - 1, day: d };
+    }
 
     const THAI_MONTHS = [
       'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -929,11 +949,11 @@
     }
 
     function isJobDone(job) {
-      return job.date < TODAY_ISO;
+      return job.date < getTodayISO();
     }
 
     function isJobToday(job) {
-      return job.date === TODAY_ISO;
+      return job.date === getTodayISO();
     }
 
     const DEFAULT_SETTINGS = {
@@ -1118,9 +1138,9 @@
     let state = {
       jobs: loadJobs(),
       activeTab: 'calendar',
-      currentYear: 2026,
-      currentMonth: 11, // 0-indexed: 11 = December
-      selectedDate: TODAY_ISO,
+      currentYear: getTodayParts().year,
+      currentMonth: getTodayParts().monthIdx,
+      selectedDate: getTodayISO(),
       search: '',
       filterJobType: 'all',
       filterCategory: 'all',
@@ -1279,7 +1299,7 @@
       const total = monthJobs.length;
       const activeDays = new Set(monthJobs.map(j => j.date)).size;
 
-      // Auto-count completed jobs based on dates before TODAY_ISO (2026-12-23)
+      // Auto-count completed jobs based on dates before the current real date
       const doneJobs = monthJobs.filter(j => isJobDone(j));
       const doneCount = doneJobs.length;
       const donePct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
@@ -1337,12 +1357,12 @@
         const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const dayJobs = jobsByDate[iso] || [];
         const isSelected = iso === state.selectedDate;
-        const isToday = iso === TODAY_ISO;
+        const isToday = iso === getTodayISO();
         const hasMissing = dayJobs.some(j => getMissingFields(j).length > 0);
         const hasConflict = conflictInfo.conflictDates.has(iso);
         const dayBudget = dayJobs.reduce((acc, j) => acc + (Number(j.budget) || 0), 0);
 
-        const isPastDay = iso < TODAY_ISO;
+        const isPastDay = iso < getTodayISO();
         html += `
           <div data-select-date="${iso}" role="button" tabindex="0" class="calendar-cell text-left p-1.5 sm:p-2 flex flex-col justify-start align-top relative cursor-pointer focus:outline-none ${isSelected ? 'bg-brand-50/70 ring-2 ring-inset ring-brand-500 z-10' : hasConflict ? 'bg-rose-50/70 ring-2 ring-inset ring-rose-400 z-10' : isPastDay ? 'bg-slate-50/40' : 'bg-white'}">
             <div class="w-full flex items-center justify-between gap-1 mb-1">
@@ -1670,36 +1690,63 @@
               const prevDate = idx > 0 ? filtered[idx - 1].date : null;
               const isFirstOfDay = j.date !== prevDate;
               const cat = CATEGORIES[j.category] || CATEGORIES.other;
+              const jt = JOB_TYPES[inferJobType(j)] || JOB_TYPES.event;
               const isConflict = conflictInfo.conflictJobIds.has(j.id);
               const done = isJobDone(j);
               const today = isJobToday(j);
               const [,, dayNum] = j.date.split('-').map(Number);
               const dow = THAI_DAYS_SHORT[new Date(Number(j.date.slice(0,4)), Number(j.date.slice(5,7)) - 1, dayNum).getDay()];
-              const timeShort = j.timeStart ? j.timeStart : '';
+              const timeFull = j.timeStart ? (j.timeEnd ? `${j.timeStart}–${j.timeEnd}` : `${j.timeStart}`) : '';
               const locShort = j.location && j.location.trim() ? j.location.trim() : '';
               const mapsUrl = getGoogleMapsUrl(j);
               const budgetText = formatCurrency(j.budget);
-              const rowBg = isConflict ? 'bg-rose-50/90 border-l-4 border-l-rose-500' : (done ? 'bg-slate-50/60' : 'bg-white');
+              const noteText = j.note && j.note.trim() ? j.note.trim() : '';
+              const rowBg = isConflict
+                ? 'bg-rose-50/90 border-l-4 border-l-rose-500'
+                : (done ? 'bg-slate-50/55 border-l-2 border-l-transparent' : 'bg-white border-l-2 border-l-transparent');
               return `
-                <div data-edit-id="${j.id}" class="flex items-center gap-1.5 px-2.5 py-2 min-w-0 cursor-pointer active:bg-slate-100 transition ${rowBg}">
-                  <!-- วันที่ (กระชับ) -->
-                  <div class="w-10 shrink-0 leading-none">
-                    ${isFirstOfDay
-                      ? `<span class="text-[11px] font-bold ${today ? 'text-brand-700' : done ? 'text-slate-400' : 'text-slate-900'}">${dow} ${dayNum}</span>`
-                      : `<span class="text-[10px] text-slate-300 pl-2">↳</span>`
+                <div class="px-2.5 py-2 space-y-1 min-w-0 ${rowBg}">
+                  <!-- แถวบน: วันที่ + สถานะ + จุดสี + ชื่องาน + ประเภทงาน + ปุ่มจัดการ -->
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <div class="w-11 shrink-0 leading-none flex items-center gap-0.5">
+                      ${isFirstOfDay
+                        ? `<span class="text-[11px] font-bold ${today ? 'text-brand-700' : done ? 'text-slate-400' : 'text-slate-900'}">${dow} ${dayNum}</span>`
+                        : `<span class="text-[10px] text-slate-300 pl-2">↳</span>`
+                      }
+                    </div>
+                    ${today ? `<span class="text-[9px] font-bold px-1 py-0.5 rounded bg-brand-600 text-white leading-none shrink-0">วันนี้</span>` : ''}
+                    ${done && isFirstOfDay ? `<span class="text-[9px] font-semibold px-1 py-0.5 rounded bg-slate-200 text-slate-600 leading-none shrink-0">จบ</span>` : ''}
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isConflict ? 'bg-rose-500' : cat.dot}"></span>
+                    <button type="button" data-edit-id="${j.id}" class="flex-1 min-w-0 text-left flex items-center gap-1.5">
+                      <span class="text-[12.5px] font-bold truncate ${done ? 'text-slate-600' : 'text-slate-900'}">${isConflict ? '⚠ ' : ''}${escapeHtml(j.title)}</span>
+                      <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full border leading-none shrink-0 ${jt.badge}">${escapeHtml(jt.label)}</span>
+                    </button>
+                    <div class="inline-flex items-center gap-0.5 shrink-0">
+                      <button type="button" data-quick-add-date="${j.date}" title="เพิ่มงานอีกในวันนี้" class="w-5 h-5 rounded text-slate-400 active:bg-brand-100 active:text-brand-700 inline-flex items-center justify-center text-xs font-bold">+</button>
+                      <button type="button" data-edit-id="${j.id}" title="แก้ไขงาน" class="w-5 h-5 rounded text-slate-400 active:bg-slate-200 active:text-brand-600 inline-flex items-center justify-center">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <!-- แถวล่าง: เวลา + สถานที่(Google Maps) + บัทเจต + หมายเหตุ (ครบเหมือนแนวนอน) -->
+                  <div class="pl-[48px] flex flex-wrap items-center gap-1 text-[10px]">
+                    ${timeFull
+                      ? `<button type="button" data-edit-id="${j.id}" data-focus="fieldTimeStart" class="font-semibold px-1.5 py-0.5 rounded tabular-nums ${isConflict ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'}">${isConflict ? '⚠ ' : ''}${escapeHtml(timeFull)}</button>`
+                      : `<button type="button" data-edit-id="${j.id}" data-focus="fieldTimeStart" class="pill-missing font-medium px-1.5 py-0.5 rounded">+ เวลา</button>`
+                    }
+                    ${locShort
+                      ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="เปิดใน Google Maps" class="inline-flex items-center gap-0.5 font-medium px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-700 max-w-[140px] truncate"><i data-lucide="map-pin" class="w-2.5 h-2.5 shrink-0"></i><span class="truncate">${escapeHtml(locShort)}</span></a>`
+                      : `<button type="button" data-edit-id="${j.id}" data-focus="fieldLocation" class="pill-missing font-medium px-1.5 py-0.5 rounded">+ สถานที่</button>`
+                    }
+                    ${budgetText
+                      ? `<button type="button" data-edit-id="${j.id}" data-focus="fieldBudget" class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded tabular-nums">${escapeHtml(budgetText)}</button>`
+                      : `<button type="button" data-edit-id="${j.id}" data-focus="fieldBudget" class="pill-missing font-medium px-1.5 py-0.5 rounded">+ บัทเจต</button>`
+                    }
+                    ${noteText
+                      ? `<button type="button" data-edit-id="${j.id}" data-focus="fieldNote" class="text-slate-700 bg-amber-50/80 border border-amber-200/70 rounded px-1.5 py-0.5 max-w-full truncate text-left">${escapeHtml(noteText)}</button>`
+                      : `<button type="button" data-edit-id="${j.id}" data-focus="fieldNote" class="text-slate-300 hover:text-slate-500 px-1 py-0.5">+ หมายเหตุ</button>`
                     }
                   </div>
-                  <!-- จุดสี + ชื่องาน -->
-                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isConflict ? 'bg-rose-500' : cat.dot}"></span>
-                  <div class="flex-1 min-w-0 flex items-center gap-1">
-                    <span class="text-[12px] font-semibold truncate ${done ? 'text-slate-500' : 'text-slate-900'}">${isConflict ? '⚠ ' : ''}${escapeHtml(j.title)}</span>
-                  </div>
-                  <!-- เวลา (24 ชม.) -->
-                  ${timeShort ? `<span class="text-[10px] font-semibold px-1 py-0.5 rounded shrink-0 tabular-nums ${isConflict ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(timeShort)}</span>` : ''}
-                  <!-- สถานที่ (กดเปิด Maps ได้เลย) -->
-                  ${locShort ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="${escapeHtml(locShort)}" class="text-[10px] font-medium px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-700 shrink-0 max-w-[74px] truncate">${escapeHtml(locShort)}</a>` : ''}
-                  <!-- บัทเจต -->
-                  ${budgetText ? `<span class="text-[10px] font-bold text-emerald-700 shrink-0 tabular-nums text-right min-w-[38px]">${escapeHtml(budgetText)}</span>` : ''}
                 </div>
               `;
             }).join('')}
@@ -1840,6 +1887,11 @@
       document.querySelectorAll('.month-nav-label').forEach(el => {
         el.textContent = text;
       });
+      const goTodayBtn = document.getElementById('btnGoToday');
+      if (goTodayBtn) {
+        const t = getTodayParts();
+        goTodayBtn.textContent = `วันนี้ (${t.day} ${THAI_MONTHS_SHORT[t.monthIdx]})`;
+      }
     }
 
     function renderAll() {
@@ -1873,7 +1925,7 @@
       document.getElementById('jobModalTitle').textContent = isEdit ? 'แก้ไขรายละเอียดคิวงาน' : 'เพิ่มคิวงานใหม่';
       document.getElementById('fieldId').value = isEdit ? job.id : '';
       document.getElementById('fieldTitle').value = isEdit ? job.title : '';
-      document.getElementById('fieldDate').value = isEdit ? job.date : (defaultDate || state.selectedDate || TODAY_ISO);
+      document.getElementById('fieldDate').value = isEdit ? job.date : (defaultDate || state.selectedDate || getTodayISO());
       document.getElementById('fieldJobType').value = isEdit ? inferJobType(job) : 'event';
       document.getElementById('fieldCategory').value = isEdit ? job.category : 'other';
       setTimeSelectValue('fieldTimeStart', 'fieldTimeStartMin', isEdit ? (job.timeStart || '') : '');
@@ -1999,9 +2051,10 @@
     });
 
     document.getElementById('btnGoToday').addEventListener('click', () => {
-      state.currentYear = 2026;
-      state.currentMonth = 11;
-      state.selectedDate = TODAY_ISO;
+      const t = getTodayParts();
+      state.currentYear = t.year;
+      state.currentMonth = t.monthIdx;
+      state.selectedDate = t.iso;
       renderAll();
     });
 
@@ -2011,9 +2064,10 @@
       if (monthNavBtn) {
         const val = monthNavBtn.dataset.monthNav;
         if (val === 'today') {
-          state.currentYear = 2026;
-          state.currentMonth = 11;
-          state.selectedDate = TODAY_ISO;
+          const t = getTodayParts();
+          state.currentYear = t.year;
+          state.currentMonth = t.monthIdx;
+          state.selectedDate = t.iso;
         } else {
           const delta = Number(val);
           state.currentMonth += delta;
@@ -2266,7 +2320,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `คิวงาน_backup_${TODAY_ISO}.json`;
+      a.download = `คิวงาน_backup_${getTodayISO()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
